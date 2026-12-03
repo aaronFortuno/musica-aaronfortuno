@@ -20,14 +20,16 @@
       "titol": "Ubi caritas",
       "compositor": "Maurice Duruflé",
       "acces": "reservat",
-      "perfil": "perfil.png"
+      "perfil": "perfil.png",
+      "url": "https://github.com/aaronFortuno/musica-aaronfortuno-reservades/tree/main/ubi-caritas-maurice-durufle"
     },
     {
       "id": "ave-maris-stella-josep-olle",
       "titol": "Ave Maris Stella",
       "compositor": "Josep Ollé i Sabaté",
       "acces": "reservat",
-      "perfil": "perfil.png"
+      "perfil": "perfil.png",
+      "url": "https://github.com/aaronFortuno/musica-aaronfortuno-reservades/tree/main/ave-maris-stella-josep-olle"
     }
   ]
 }
