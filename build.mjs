@@ -45,9 +45,7 @@ function page(title, section, body, path = '') {
     '<link rel="canonical" href="' + esc(new URL(path, base)) + '">' +
     '<link rel="icon" href="' + href('assets/marca.svg') + '" type="image/svg+xml">' +
     '<link rel="stylesheet" href="' + href('assets/estil.css') + '">' +
-    '<script src="' + href('assets/cataleg.js') + '" defer></script>' +
-    (section === 'analisi' ? '<script src="' + href('assets/perfils.js') + '" defer></script>' : '') +
-    '</head><body>' +
+    '<script src="' + href('assets/cataleg.js') + '" defer></script></head><body>' +
     anchor('#contingut', 'Salta al contingut', ' class="skip"') +
     '<header class="masthead"><div class="shell masthead-inner"><a class="brand" href="' + href() + '">' +
     '<img src="' + href('assets/marca.svg') + '" alt="" width="34" height="34"><span>Aarón Fortuño</span></a>' +
@@ -63,8 +61,8 @@ function list(title, placeholder, items, empty) {
     '<h2 id="tit-cataleg">' + esc(title) + '</h2>' +
     (items.length ? '<div class="filter" hidden><label for="cerca">Cerca al catàleg</label>' +
       '<input id="cerca" type="search" aria-controls="obres" placeholder="' + esc(placeholder) + '"></div>' : '') +
-    '</div>' + (items.length ? '<ul id="obres" class="works">' + items.map(({ title, meta, url, access, profile }) => {
-      if (profile) return analysisRow(title, meta, url, access, profile);
+    '</div>' + (items.length ? '<ul id="obres" class="works">' + items.map(({ title, meta, url, access, analysis }) => {
+      if (analysis) return analysisRow(title, meta, url, access, analysis);
       const row = '<span class="work-info"><span class="work-title">' + esc(title) + '</span>' +
         (meta ? '<span class="work-meta">' + esc(meta) + '</span>' : '') + '</span>' +
         (access ? '<span class="work-access">' + esc(access) + '</span>' : '');
@@ -74,25 +72,19 @@ function list(title, placeholder, items, empty) {
       '<p class="empty">' + esc(empty) + '</p>') + '</section>';
 }
 
-function analysisRow(title, composer, url, access, profile) {
-  const panelId = 'perfil-' + profile.id;
-  const toggleId = 'obre-' + panelId;
+function analysisRow(title, composer, url, access, analysis) {
   const titleText = '<span class="work-title">' + esc(title) + '</span>' +
     '<span class="work-meta">' + esc(composer) + '</span>';
   const info = url ? '<a class="work-info" href="' + esc(url) + '">' + titleText + '</a>'
     : '<div class="work-info">' + titleText + '</div>';
-  return '<li class="analysis-work"><div class="work">' + info +
-    '<div class="work-actions"><span class="work-access">' + esc(access) + '</span>' +
-    '<button class="profile-toggle" id="' + toggleId + '" data-profile-toggle type="button" aria-expanded="false" ' +
-    'aria-controls="' + panelId + '" aria-label="' + esc('Mapa de calor de ' + title) + '">Mapa de calor</button></div></div>' +
-    '<section class="profile-panel" id="' + panelId + '" aria-labelledby="' + toggleId + '" data-profile-id="' + profile.id +
-    '" data-profile-source="' + esc(profile.url) + '" hidden>' +
-    '<p class="profile-status" role="status"></p>' +
-    '<div class="profile-figure" data-profile-chart role="group" aria-label="Gràfic per compàs" hidden></div>' +
-    '<div class="profile-tools"><label class="profile-file"><span>Tria el fitxer MuseScore</span>' +
-    '<input type="file" accept=".mscz,.mscx" aria-label="' + esc('Fitxer MuseScore de ' + title) + '"></label>' +
-    '<button class="profile-download" data-profile-download type="button" hidden>Descarrega el PNG</button></div>' +
-    '</section></li>';
+  const image = analysis.profile;
+  return '<li id="' + esc(analysis.id) + '" class="analysis-work' + (image ? ' has-profile' : '') + '">' +
+    '<div class="work">' + info + '<div class="work-actions"><span class="work-access">' + esc(access) + '</span>' +
+    (image ? '' : '<span class="profile-pending">Mapa de calor pendent</span>') + '</div></div>' +
+    (image ? '<details class="analysis-profile"><summary aria-label="' + esc('Mapa de calor de ' + title) + '">Mapa de calor</summary>' +
+      '<figure><img src="' + esc(image) + '" alt="' + esc('Perfil de tensions per compàs de l’obra ' + title) +
+      '" loading="lazy" decoding="async"><figcaption>' + anchor(image, 'Descarrega el PNG', ' download') +
+      '</figcaption></figure></details>' : '') + '</li>';
 }
 
 async function emit(path, content) {
@@ -124,7 +116,7 @@ if (new Set(works.map((work) => slug(work.id))).size !== works.length) {
 
 await rm(dist, { recursive: true, force: true });
 await mkdir(new URL('assets/', dist), { recursive: true });
-for (const name of ['estil.css', 'cataleg.js', 'perfils.js', 'marca.svg', 'manuscrit.jpg']) {
+for (const name of ['estil.css', 'cataleg.js', 'marca.svg', 'manuscrit.jpg']) {
   const source = new URL('assets/' + name, root);
   const localImage = name === 'manuscrit.jpg' && !(await lstat(source).catch((error) => {
     if (error.code === 'ENOENT') return null;
@@ -179,7 +171,7 @@ const catalogue = await Promise.all(analyses.map(async (work) => {
   return {
     title: work.titol, meta: work.compositor, url,
     access: isReserved ? (reserved ? 'Accés reservat' : 'Accés reservat en preparació') : 'Accés obert',
-    profile: { id, url: await publicAsset(id, work.perfil, ['.json']) },
+    analysis: { id, profile: await publicAsset(id, work.perfil, ['.png']) },
   };
 }));
 await emit('analisi/index.html', page('Anàlisi', 'analisi',
