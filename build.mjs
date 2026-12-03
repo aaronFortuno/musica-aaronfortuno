@@ -5,7 +5,6 @@ const root = new URL('./', import.meta.url);
 const dist = new URL('dist/', root);
 const config = JSON.parse(await readFile(new URL('cataleg.json', root), 'utf8'));
 const base = baseUrl(process.env.SITE_URL || 'https://musica.aaronfortuno.com/');
-const reserved = process.env.ANALISI_PRIVADA_URL ? baseUrl(process.env.ANALISI_PRIVADA_URL) : null;
 
 function baseUrl(value) {
   const url = https(value);
@@ -17,6 +16,16 @@ function baseUrl(value) {
 function https(value) {
   const url = new URL(value);
   if (url.protocol !== 'https:' || url.username || url.password) throw new Error('Cal una adreça HTTPS.');
+  return url;
+}
+
+function githubFolder(value) {
+  const url = https(value);
+  if (url.host !== 'github.com' || url.search || url.hash
+      || !/^\/[\w.-]+\/[\w.-]+\/tree\/[\w.-]+\/[\w.-]+(?:\/[\w.-]+)*\/?$/.test(url.pathname)
+      || url.pathname.split('/').some((part) => part === '.' || part === '..')) {
+    throw new Error('L’enllaç reservat ha de dur a una carpeta de GitHub.');
+  }
   return url;
 }
 
@@ -167,10 +176,10 @@ const catalogue = await Promise.all(analyses.map(async (work) => {
   const id = slug(work.id);
   if (!['obert', 'reservat'].includes(work.acces)) throw new Error('Accés no vàlid a ' + id);
   const isReserved = work.acces === 'reservat';
-  const url = isReserved ? reserved && new URL('privat/obra/' + id + '/', reserved) : https(work.url);
+  const url = isReserved ? (work.url ? githubFolder(work.url) : null) : https(work.url);
   return {
     title: work.titol, meta: work.compositor, url,
-    access: isReserved ? (reserved ? 'Accés reservat' : 'Accés reservat en preparació') : 'Accés obert',
+    access: isReserved ? (url ? 'Accés reservat' : 'Accés reservat en preparació') : 'Accés obert',
     analysis: { id, profile: await publicAsset(id, work.perfil, ['.png']) },
   };
 }));
