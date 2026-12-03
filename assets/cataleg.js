@@ -23,3 +23,45 @@ if (filter) {
   input.addEventListener('input', update);
   update();
 }
+
+const profileDialog = document.querySelector('#profile-dialog');
+
+if (typeof profileDialog?.showModal === 'function') {
+  const title = profileDialog.querySelector('#profile-title');
+  const media = profileDialog.querySelector('[data-profile-media]');
+  const download = profileDialog.querySelector('[data-profile-download]');
+  const close = profileDialog.querySelector('[data-profile-close]');
+  let opener;
+  let backdropPress = false;
+
+  document.querySelectorAll('[data-profile-title]').forEach((link) => {
+    link.setAttribute('aria-haspopup', 'dialog');
+    link.setAttribute('aria-controls', profileDialog.id);
+    link.addEventListener('click', (event) => {
+      if (event.defaultPrevented || event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+      event.preventDefault();
+      opener = link;
+      const name = link.dataset.profileTitle;
+      title.textContent = 'Mapa de calor · ' + name;
+      const image = document.createElement('img');
+      image.src = link.href;
+      image.alt = 'Perfil de tensions per compàs de l’obra ' + name;
+      media.replaceChildren(image);
+      download.href = link.href;
+      profileDialog.showModal();
+    });
+  });
+  close.addEventListener('click', () => profileDialog.close());
+  profileDialog.addEventListener('pointerdown', (event) => {
+    backdropPress = event.target === profileDialog;
+  });
+  profileDialog.addEventListener('click', (event) => {
+    if (backdropPress && event.target === profileDialog) profileDialog.close();
+    backdropPress = false;
+  });
+  profileDialog.addEventListener('close', () => {
+    backdropPress = false;
+    opener?.focus({ preventScroll: true });
+    opener = undefined;
+  });
+}

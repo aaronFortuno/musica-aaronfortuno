@@ -70,7 +70,8 @@ function list(title, placeholder, items, empty) {
     '<h2 id="tit-cataleg">' + esc(title) + '</h2>' +
     (items.length ? '<div class="filter" hidden><label for="cerca">Cerca al catàleg</label>' +
       '<input id="cerca" type="search" aria-controls="obres" placeholder="' + esc(placeholder) + '"></div>' : '') +
-    '</div>' + (items.length ? '<ul id="obres" class="works">' + items.map(({ title, meta, url, access, analysis }) => {
+    '</div>' + (items.length ? '<ul id="obres" class="works' + (items.some((item) => item.analysis?.thumbnail) ? ' has-thumbnails' : '') + '">' +
+      items.map(({ title, meta, url, access, analysis }) => {
       if (analysis) return analysisRow(title, meta, url, access, analysis);
       const row = '<span class="work-info"><span class="work-title">' + esc(title) + '</span>' +
         (meta ? '<span class="work-meta">' + esc(meta) + '</span>' : '') + '</span>' +
@@ -82,18 +83,26 @@ function list(title, placeholder, items, empty) {
 }
 
 function analysisRow(title, composer, url, access, analysis) {
-  const titleText = '<span class="work-title">' + esc(title) + '</span>' +
-    '<span class="work-meta">' + esc(composer) + '</span>';
-  const info = url ? '<a class="work-info" href="' + esc(url) + '">' + titleText + '</a>'
-    : '<div class="work-info">' + titleText + '</div>';
+  const titleLink = url ? anchor(url, title, ' class="work-title"') : '<span class="work-title">' + esc(title) + '</span>';
+  const thumbnail = analysis.thumbnail ? '<img class="work-thumbnail" src="' + esc(analysis.thumbnail) +
+    '" width="32" height="44" alt="" loading="lazy" decoding="async">' : '';
   const image = analysis.profile;
-  return '<li id="' + esc(analysis.id) + '" class="analysis-work' + (image ? ' has-profile' : '') + '">' +
-    '<div class="work">' + info + '<div class="work-actions"><span class="work-access">' + esc(access) + '</span>' +
-    (image ? '' : '<span class="profile-pending">Mapa de calor pendent</span>') + '</div></div>' +
-    (image ? '<details class="analysis-profile"><summary aria-label="' + esc('Mapa de calor de ' + title) + '">Mapa de calor</summary>' +
-      '<figure><img src="' + esc(image) + '" alt="' + esc('Perfil de tensions per compàs de l’obra ' + title) +
-      '" loading="lazy" decoding="async"><figcaption>' + anchor(image, 'Descarrega el PNG', ' download') +
-      '</figcaption></figure></details>' : '') + '</li>';
+  const profileLink = image ? anchor(image, 'Mapa de calor', ' class="profile-trigger" data-profile-title="' +
+    esc(title) + '" aria-label="' + esc('Mapa de calor de ' + title) + '"') :
+    '<span class="profile-pending">Mapa de calor pendent</span>';
+  return '<li id="' + esc(analysis.id) + '" class="analysis-work"><div class="work">' +
+    '<div class="work-info">' + thumbnail + titleLink + '<span class="work-meta">' + esc(composer) + '</span></div>' +
+    '<div class="work-actions"><span class="work-access">' + esc(access) + '</span>' +
+    profileLink + '</div></div></li>';
+}
+
+function profileDialog() {
+  return '<dialog id="profile-dialog" class="profile-dialog" aria-labelledby="profile-title"><div class="profile-content">' +
+    '<header class="profile-header"><h2 id="profile-title">Mapa de calor</h2>' +
+    '<button type="button" class="profile-close" data-profile-close autofocus>Tanca</button></header>' +
+    '<div class="profile-media" data-profile-media></div>' +
+    '<a class="profile-download" data-profile-download download>Descarrega el PNG</a>' +
+    '</div></dialog>';
 }
 
 async function emit(path, content) {
@@ -180,12 +189,17 @@ const catalogue = await Promise.all(analyses.map(async (work) => {
   return {
     title: work.titol, meta: work.compositor, url,
     access: isReserved ? (url ? 'Accés reservat' : 'Accés reservat en preparació') : 'Accés obert',
-    analysis: { id, profile: await publicAsset(id, work.perfil, ['.png']) },
+    analysis: {
+      id,
+      profile: await publicAsset(id, work.perfil, ['.png']),
+      thumbnail: await publicAsset(id, work.miniatura, ['.png', '.webp', '.jpg', '.jpeg']),
+    },
   };
 }));
 await emit('analisi/index.html', page('Anàlisi', 'analisi',
   '<section class="detail-lead"><div class="shell"><h1>Anàlisi</h1>' +
   '<p>Partitures estudiades. Les fitxes reservades requereixen identificació.</p></div></section>' +
-  list('Catàleg de partitures', 'Títol o compositor', catalogue, 'Les obres estudiades apareixeran aquí.'), 'analisi/'));
+  list('Catàleg de partitures', 'Títol o compositor', catalogue, 'Les obres estudiades apareixeran aquí.') +
+  (catalogue.some((work) => work.analysis.profile) ? profileDialog() : ''), 'analisi/'));
 await emit('.nojekyll', '');
 console.log('Portal · ' + works.length + ' composicions · ' + analyses.length + ' entrades d’anàlisi');

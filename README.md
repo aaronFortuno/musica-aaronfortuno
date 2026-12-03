@@ -8,7 +8,9 @@ Edita `cataleg.json` i executa `node build.mjs` amb Node.js 24. La sortida és `
 
 Les entrades d’anàlisi amb accés reservat inclouen el títol, el compositor i l’identificador. Les entrades obertes poden portar un camp `url` públic. Per a una entrada reservada, `url` apunta a la carpeta de l’obra al repositori privat, amb una adreça del tipus `https://github.com/<compte>/<repositori>/tree/main/<id>`.
 
-Per publicar el **Mapa de calor** d’una obra, afegeix el PNG aprovat a `recursos/<id>/perfil.png` i el camp `"perfil": "perfil.png"` a l’entrada corresponent de `cataleg.json`. La imatge s’obre a la fila del catàleg i es pot descarregar. El camp és independent de l’accés a la partitura.
+Per publicar el **Mapa de calor** d’una obra, afegeix el PNG aprovat a `recursos/<id>/perfil.png` i el camp `"perfil": "perfil.png"` a l’entrada corresponent de `cataleg.json`. La imatge s’obre en una finestra modal des de la fila del catàleg i es pot descarregar. El camp és independent de l’accés a la partitura.
+
+Per mostrar una miniatura amb permís de publicació, desa una imatge lleugera de la primera pàgina a `recursos/<id>/` i afegeix-ne el nom al camp `miniatura` de l’entrada. La miniatura és pública. Formats admesos: PNG, WebP i JPEG.
 
 ## GitHub Pages
 
