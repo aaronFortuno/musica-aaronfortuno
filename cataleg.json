@@ -1,0 +1,31 @@
+{
+  "biografia": "Soc mestre de primària i docent de música. A Santa Coloma de Gramenet vaig estudiar violí, piano i harmonia. Actualment continuo la formació en piano i harmonia a l’Escola Conservatori Municipal de Música d’Igualada.",
+  "premi": "https://infoanoia.cat/els-premis-ciutat-digualada-2026-reconeixen-el-talent-creatiu-la-recerca-el-compromis-social-i-les-trajectories-que-han-enriquit-la-ciutat/",
+  "obres": [
+    {
+      "id": "colorismes",
+      "titol": "Colorismes",
+      "publica": true,
+      "any": 2026,
+      "formacio": "Flauta, oboè, fagot i piano",
+      "descripcio": [
+        "Tres miniatures inspirades en l’atzabeja, el cinabri i el glauc. L’obra explora el timbre i l’harmonia a partir de referents de la música francesa i està pensada per a alumnat de grau professional.",
+        "Premi de Composició Musical Paquita Madriguera dels Premis Ciutat d’Igualada 2026."
+      ]
+    }
+  ],
+  "analisi": [
+    {
+      "id": "ubi-caritas-maurice-durufle",
+      "titol": "Ubi caritas",
+      "compositor": "Maurice Duruflé",
+      "acces": "reservat"
+    },
+    {
+      "id": "ave-maris-stella-josep-olle",
+      "titol": "Ave Maris Stella",
+      "compositor": "Josep Ollé i Sabaté",
+      "acces": "reservat"
+    }
+  ]
+}
