@@ -19,13 +19,15 @@
       "id": "ubi-caritas-maurice-durufle",
       "titol": "Ubi caritas",
       "compositor": "Maurice Duruflé",
-      "acces": "reservat"
+      "acces": "reservat",
+      "perfil": "perfil.png"
     },
     {
       "id": "ave-maris-stella-josep-olle",
       "titol": "Ave Maris Stella",
       "compositor": "Josep Ollé i Sabaté",
-      "acces": "reservat"
+      "acces": "reservat",
+      "perfil": "perfil.png"
     }
   ]
 }
