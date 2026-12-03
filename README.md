@@ -8,6 +8,10 @@ Edita `cataleg.json` i executa `node build.mjs` amb Node.js 24. La sortida és `
 
 Les entrades d’anàlisi amb accés reservat inclouen el títol, el compositor i l’identificador. Els PDF i els fitxers MuseScore reservats es despleguen únicament al Worker protegit. Les entrades obertes poden portar un camp `url` públic.
 
+Cada fila d’anàlisi té un **Mapa de calor**. El navegador pot llegir un `.mscz` o `.mscx` triat des de la fila. Desa localment el recompte de 2es, 4es, 6es i 7es, sense enviar la partitura al servidor.
+
+Per publicar un mapa a tots els dispositius, posa només les dades agregades aprovades a `recursos/<id>/perfil.json` i afegeix `"perfil": "perfil.json"` a l’entrada del catàleg. El format és `{"compassos":[{"compas":1,"graus":[1,0,0,0]}],"fites":[]}`. L’ordre de `graus` és 2, 4, 6 i 7. Una fita opcional té `compas` i `xifrat`. Conserva un registre per compàs, també quan tots quatre recomptes són zero.
+
 ## GitHub Pages
 
 A **Settings → Pages**, selecciona **GitHub Actions**. Afegeix `musica.aaronfortuno.com` a **Custom domain** abans de desar el CNAME `musica.aaronfortuno.com. → aaronfortuno.github.io.` al DNS. Quan es validi el certificat, activa **Enforce HTTPS**.
