@@ -35,7 +35,8 @@
       "publica": true,
       "numero": 3,
       "tipus": "Cant de comunió",
-      "formacio": "SATB"
+      "formacio": "SATB",
+      "any": 2026
     },
     {
       "id": "unus-panis",
@@ -43,7 +44,8 @@
       "publica": true,
       "numero": 4,
       "tipus": "Cant de comunió",
-      "formacio": "SATB + orgue"
+      "formacio": "SATB + orgue",
+      "any": 2026
     }
   ],
   "analisi": [
