@@ -2,6 +2,8 @@
 
 Portal públic de composicions i anàlisi musical. El catàleg d’anàlisi mostra les obres i els compositors. Les fitxes reservades s’obren en un repositori privat de GitHub.
 
+La portada és el catàleg d’obres pròpies. La biografia és a `/biografia/` i el catàleg de partitures estudiades, a `/analisi/`.
+
 ## Editar i compilar
 
 Edita `cataleg.json` i executa `node build.mjs` amb Node.js 24. La sortida és `dist/`. Les composicions poden indicar `any`, `formacio`, `durada`, `idioma`, `credits`, `drets`, `escolta` i `pdf`. Els arxius de publicació pròpia van a `recursos/` i es copien a la compilació només si una fitxa hi fa referència. Una fitxa amb `publica: false` queda fora de la compilació.
@@ -17,5 +19,3 @@ Per mostrar una miniatura amb permís de publicació, desa una imatge lleugera d
 A **Settings → Pages**, selecciona **GitHub Actions**. Afegeix `musica.aaronfortuno.com` a **Custom domain** abans de desar el CNAME `musica.aaronfortuno.com. → aaronfortuno.github.io.` al DNS. Quan es validi el certificat, activa **Enforce HTTPS**.
 
 Puja el PDF i el MuseScore al repositori privat. Comprova l’accés a l’arxiu amb un fitxer fictici en una finestra d’incògnit i amb una sessió autoritzada. Quan la carpeta de l’obra estigui disponible i verificada, posa el seu enllaç al camp `url` de l’entrada corresponent. GitHub Actions actualitza el catàleg.
-
-Imatge de portada de domini públic, manuscrit de J. S. Bach, BWV 998. [Wikimedia Commons](https://commons.wikimedia.org/wiki/File:Bach,_Prelude,_Fugue_and_Allegro_in_E-flat_major,_BWV_998_manuscript.jpg)

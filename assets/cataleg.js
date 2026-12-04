@@ -6,7 +6,10 @@ if (filter) {
   const empty = document.querySelector('#sense-resultats');
   const normalize = (value) => value.toLocaleLowerCase('ca').normalize('NFD')
     .replace(/\p{M}/gu, '').replace(/[’']/g, "'");
-  const searchable = rows.map((row) => normalize(row.querySelector('.work-info').textContent));
+  const searchable = rows.map((row) => {
+    const fields = [...row.querySelectorAll('.work-title, .work-meta, .work-year')];
+    return normalize(fields.map((field) => field.textContent).join(' '));
+  });
 
   function update() {
     const words = normalize(input.value).trim().split(/\s+/);
