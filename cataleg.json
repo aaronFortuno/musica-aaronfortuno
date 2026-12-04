@@ -8,6 +8,15 @@
   "premi": "https://infoanoia.cat/els-premis-ciutat-digualada-2026-reconeixen-el-talent-creatiu-la-recerca-el-compromis-social-i-les-trajectories-que-han-enriquit-la-ciutat/",
   "obres": [
     {
+      "id": "el-que-el-roure-recorda",
+      "titol": "El que el roure recorda",
+      "publica": true,
+      "numero": 1,
+      "tipus": "Cantata infantil",
+      "any": 2026,
+      "formacio": "Quartet de corda, piano, percussions, 4 narradors i cor infantil a 2 veus"
+    },
+    {
       "id": "colorismes",
       "titol": "Colorismes",
       "publica": true,
@@ -17,7 +26,24 @@
         "Tres miniatures inspirades en l’atzabeja, el cinabri i el glauc. L’obra explora el timbre i l’harmonia a partir de referents de la música francesa i està pensada per a alumnat de grau professional.",
         "Premi de Composició Musical Paquita Madriguera dels Premis Ciutat d’Igualada 2026."
       ],
-      "tipus": "Instrumental"
+      "tipus": "Instrumental",
+      "numero": 2
+    },
+    {
+      "id": "senzillesa-de-cor",
+      "titol": "Senzillesa de cor",
+      "publica": true,
+      "numero": 3,
+      "tipus": "Cant de comunió",
+      "formacio": "SATB"
+    },
+    {
+      "id": "unus-panis",
+      "titol": "Unus panis",
+      "publica": true,
+      "numero": 4,
+      "tipus": "Cant de comunió",
+      "formacio": "SATB + orgue"
     }
   ],
   "analisi": [

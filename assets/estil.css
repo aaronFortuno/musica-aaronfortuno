@@ -82,7 +82,9 @@ h2 { font-size: clamp(1.65rem, 3vw, 2.25rem); letter-spacing: -.03em; }
 .works tbody tr:focus-within { background: var(--hover); }
 .cell-titol { width: 26%; font-weight: 400; }
 .compositions .cell-titol { width: 34%; }
-.cell-any { font-variant-numeric: tabular-nums; }
+.cell-numero { width: 4.2rem; white-space: nowrap; }
+.cell-numero, .cell-any { font-variant-numeric: tabular-nums; }
+.works tbody .cell-numero { font-size: .875rem; }
 .cell-label { display: none; }
 .sort-column {
   display: inline-flex;
@@ -179,6 +181,14 @@ html:has(.profile-dialog[open]) { overflow: hidden; }
   .works tbody tr { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .55rem .85rem; padding-block: .72rem; border-bottom: 1px solid var(--line); }
   .works tbody th, .works tbody td { width: auto; padding: 0; border: 0; }
   .works .cell-titol { grid-column: 1 / -1; }
+  .compositions .works tbody tr:has(.cell-numero[data-value]:not([data-value=""])) {
+    grid-template-columns: repeat(2, minmax(0, 1fr)) max-content;
+  }
+  .compositions .works tr:has(.cell-numero[data-value]:not([data-value=""])) .cell-titol { grid-column: 1 / 3; grid-row: 1; }
+  .compositions .works .cell-numero { grid-column: 3; grid-row: 1; align-self: center; }
+  .cell-numero .cell-label { display: inline; margin-inline-end: .25em; }
+  .compositions .works .cell-any { grid-column: 2; grid-row: 2; }
+  .compositions .works .cell-formacio { grid-column: 1 / -1; }
   .works td[data-value=""], .works .cell-profile:empty { display: none; }
   .cell-label { display: block; margin-bottom: .12rem; font-size: .8125rem; font-weight: 600; }
   .pdf-frame { display: none; }

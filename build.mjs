@@ -68,19 +68,25 @@ function page(title, section, body, path = '') {
     '</main><footer><div class="shell">' + anchor(href(), 'Aarón Fortuño') + '</div></footer></body></html>\n';
 }
 
+const catalogueNumber = (value) => value == null ? '' : String(value).padStart(3, '0');
+
 const periodOrder = ['Edat mitjana', 'Renaixement', 'Barroc', 'Classicisme', 'Romanticisme', 'Segle XX', 'Segle XXI'];
 
 function catalogueControls(items, columns, placeholder) {
-  const facets = columns.filter(([key]) => !['titol', 'any'].includes(key)).map(([key, label]) => {
+  const facets = columns.filter(([key]) => !['titol', 'any', 'numero'].includes(key)).map(([key, label]) => {
     const choices = [...new Set(items.map((item) => item[key]).filter(Boolean))].sort((a, b) => a.localeCompare(b, 'ca'));
     return choices.length < 2 ? '' : '<label class="catalogue-control">' + label +
       '<select data-filter="' + key + '" aria-controls="obres"><option value="">Qualsevol</option>' +
       choices.map((value) => '<option value="' + esc(value) + '">' + esc(value) + '</option>').join('') + '</select></label>';
   });
   const sortOptions = columns.map(([key, label]) => {
-    const oldest = { any: 'més antic', epoca: 'més antiga' }[key];
-    return '<option value="' + key + ':ascending">' + label + ' · ' + (oldest ?? 'A–Z') + '</option>' +
-      '<option value="' + key + ':descending">' + label + (oldest ? ' · més recent' : ' · Z–A') + '</option>';
+    const [ascending, descending] = {
+      any: ['més antic', 'més recent'],
+      epoca: ['més antiga', 'més recent'],
+      numero: ['de menor a major', 'de major a menor'],
+    }[key] ?? ['A–Z', 'Z–A'];
+    return '<option value="' + key + ':ascending">' + label + ' · ' + ascending + '</option>' +
+      '<option value="' + key + ':descending">' + label + ' · ' + descending + '</option>';
   }).join('');
   return '<div class="catalogue-toolbar" hidden><label class="catalogue-control catalogue-search" for="cerca">Cerca' +
     '<input id="cerca" type="search" aria-controls="obres" placeholder="' + esc(placeholder) + '"></label>' +
@@ -163,8 +169,20 @@ async function publicAsset(id, filename, types) {
   return href(route);
 }
 
-const works = config.obres.filter((work) => work.publica === true)
-  .sort((a, b) => Number(b.any ?? 0) - Number(a.any ?? 0) || a.titol.localeCompare(b.titol, 'ca'));
+const works = config.obres.filter((work) => work.publica === true);
+const numbers = works.map((work) => work.numero).filter((number) => number != null);
+if (numbers.some((number) => !Number.isSafeInteger(number) || number < 1)) {
+  throw new Error('El número de catàleg ha de ser un enter positiu.');
+}
+if (new Set(numbers).size !== numbers.length) {
+  throw new Error('Hi ha números de catàleg repetits.');
+}
+works.sort((a, b) => {
+  const first = a.numero ?? Infinity;
+  const second = b.numero ?? Infinity;
+  if (first !== second) return first - second;
+  return Number(b.any ?? 0) - Number(a.any ?? 0) || a.titol.localeCompare(b.titol, 'ca');
+});
 if (new Set(works.map((work) => slug(work.id))).size !== works.length) {
   throw new Error('Hi ha identificadors de composició repetits.');
 }
@@ -180,7 +198,11 @@ for (const work of works) {
   const path = 'obra/' + id + '/';
   const pdf = await publicAsset(id, work.pdf, ['.pdf']);
   const audio = await publicAsset(id, work.audio, ['.mp3', '.m4a', '.ogg', '.wav', '.opus']);
-  const fields = [['Tipus', work.tipus], ['Any', work.any], ['Durada', work.durada], ['Idioma', work.idioma], ['Crèdits', work.credits]]
+  const description = paragraphs(work.descripcio);
+  const fields = [
+    ['Núm. de catàleg', catalogueNumber(work.numero)], ['Tipus', work.tipus], ['Any', work.any],
+    ['Durada', work.durada], ['Idioma', work.idioma], ['Crèdits', work.credits],
+  ]
     .filter(([, value]) => value !== undefined && value !== null && value !== '');
   await emit(path + 'index.html', page(work.titol, 'obres',
     '<header class="detail-lead reading">' + anchor(href('obres/#cataleg'), 'Torna al catàleg', ' class="back-link"') +
@@ -188,7 +210,7 @@ for (const work of works) {
     '</header><article class="reading article">' +
     (fields.length ? '<dl>' + fields.map(([label, value]) => '<div><dt>' + esc(label) + '</dt><dd>' +
       esc(value) + '</dd></div>').join('') + '</dl>' : '') +
-    '<h2>Sobre l’obra</h2>' + paragraphs(work.descripcio) +
+    (description ? '<h2>Sobre l’obra</h2>' + description : '') +
     (audio || work.escolta ? '<section><h2>Escolta</h2>' + (audio ? '<audio controls preload="none" src="' +
       esc(audio) + '"></audio>' : '') + (work.escolta ? anchor(https(work.escolta), 'Enllaç d’escolta') : '') + '</section>' : '') +
     (pdf ? '<section><h2>Partitura</h2><p>' + anchor(pdf, 'Obre el PDF', ' class="button"') +
@@ -197,13 +219,17 @@ for (const work of works) {
     '</article>', path));
 }
 
-const compositions = works.map((work) => ({ ...work, url: href('obra/' + slug(work.id) + '/') }));
+const compositions = works.map((work) => ({
+  ...work, numero: catalogueNumber(work.numero), url: href('obra/' + slug(work.id) + '/'),
+}));
+const compositionColumns = [['titol', 'Títol'], ['tipus', 'Tipus'], ['formacio', 'Formació'], ['any', 'Any']];
+if (numbers.length) compositionColumns.unshift(['numero', 'Núm.']);
 await emit('obres/index.html', page('Obres', 'obres', catalogue(compositions, {
   title: 'Obres',
-  placeholder: 'Títol, tipus, formació o any',
-  columns: [['titol', 'Títol'], ['tipus', 'Tipus'], ['formacio', 'Formació'], ['any', 'Any']],
+  placeholder: numbers.length ? 'Número, títol o formació' : 'Títol, tipus, formació o any',
+  columns: compositionColumns,
   variant: 'compositions',
-  order: 'any:descending',
+  order: numbers.length ? 'numero:ascending' : 'any:descending',
   empty: 'Les obres apareixeran aquí a mesura que les publiqui.',
 }), 'obres/'));
 

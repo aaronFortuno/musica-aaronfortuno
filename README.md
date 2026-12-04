@@ -8,6 +8,8 @@ La portada és la biografia bilingüe. `/biografia/` també hi dona accés. Els 
 
 Edita `cataleg.json` i executa `node build.mjs` amb Node.js 24. La sortida és `dist/`. Les composicions poden indicar `tipus`, `any`, `formacio`, `durada`, `idioma`, `credits`, `drets`, `escolta` i `pdf`. Els arxius de publicació pròpia van a `recursos/` i es copien a la compilació només si una fitxa hi fa referència. Una fitxa amb `publica: false` queda fora de la compilació.
 
+El camp opcional `numero` assigna el número de catàleg a una obra. Escriu-lo com un enter (`2`) i el web el mostra amb un mínim de tres xifres (`002`). Les obres numerades apareixen primer, en ordre de catàleg.
+
 Les fitxes d’anàlisi poden indicar `tipus`, `formacio` i `epoca`. El catàleg ordena cronològicament Edat mitjana, Renaixement, Barroc, Classicisme, Romanticisme, Segle XX i Segle XXI. Altres etiquetes d’època s’ordenen alfabèticament després d’aquestes.
 
 Les entrades d’anàlisi amb accés reservat inclouen el títol, el compositor i l’identificador. Les entrades obertes poden portar un camp `url` públic. Per a una entrada reservada, `url` apunta a la carpeta de l’obra al repositori privat, amb una adreça del tipus `https://github.com/<compte>/<repositori>/tree/main/<id>`.
