@@ -2,11 +2,13 @@
 
 Portal públic de composicions i anàlisi musical. El catàleg d’anàlisi mostra les obres i els compositors. Les fitxes reservades s’obren en un repositori privat de GitHub.
 
-La portada és el catàleg d’obres pròpies. La biografia és a `/biografia/` i el catàleg de partitures estudiades, a `/analisi/`.
+La portada és la biografia bilingüe. `/biografia/` també hi dona accés. Els catàlegs són a `/obres/` i `/analisi/`. A `cataleg.json`, `biografia` i `biografiaAngles` contenen els paràgrafs en català i en anglès.
 
 ## Editar i compilar
 
-Edita `cataleg.json` i executa `node build.mjs` amb Node.js 24. La sortida és `dist/`. Les composicions poden indicar `any`, `formacio`, `durada`, `idioma`, `credits`, `drets`, `escolta` i `pdf`. Els arxius de publicació pròpia van a `recursos/` i es copien a la compilació només si una fitxa hi fa referència. Una fitxa amb `publica: false` queda fora de la compilació.
+Edita `cataleg.json` i executa `node build.mjs` amb Node.js 24. La sortida és `dist/`. Les composicions poden indicar `tipus`, `any`, `formacio`, `durada`, `idioma`, `credits`, `drets`, `escolta` i `pdf`. Els arxius de publicació pròpia van a `recursos/` i es copien a la compilació només si una fitxa hi fa referència. Una fitxa amb `publica: false` queda fora de la compilació.
+
+Les fitxes d’anàlisi poden indicar `tipus`, `formacio` i `epoca`. El catàleg ordena cronològicament Edat mitjana, Renaixement, Barroc, Classicisme, Romanticisme, Segle XX i Segle XXI. Altres etiquetes d’època s’ordenen alfabèticament després d’aquestes.
 
 Les entrades d’anàlisi amb accés reservat inclouen el títol, el compositor i l’identificador. Les entrades obertes poden portar un camp `url` públic. Per a una entrada reservada, `url` apunta a la carpeta de l’obra al repositori privat, amb una adreça del tipus `https://github.com/<compte>/<repositori>/tree/main/<id>`.
 

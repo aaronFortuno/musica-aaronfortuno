@@ -48,8 +48,8 @@ function slug(id) {
 }
 
 function page(title, section, body, path = '') {
-  const nav = [['', 'Obres', 'obres'], ['biografia/', 'Biografia', 'biografia'], ['analisi/', 'Anàlisi', 'analisi']];
-  const isCatalogue = path === '' || path === 'analisi/';
+  const nav = [['', 'Biografia', 'biografia'], ['obres/', 'Obres', 'obres'], ['analisi/', 'Anàlisi', 'analisi']];
+  const isCatalogue = path === 'obres/' || path === 'analisi/';
   return '<!doctype html>\n' +
     '<html lang="ca"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">' +
     '<meta name="theme-color" content="#f8f6f0"><title>' + esc(title) + ' · Aarón Fortuño</title>' +
@@ -68,39 +68,69 @@ function page(title, section, body, path = '') {
     '</main><footer><div class="shell">' + anchor(href(), 'Aarón Fortuño') + '</div></footer></body></html>\n';
 }
 
-function catalogue(items, { title, description, placeholder, columns, variant, renderRow, empty }) {
+const periodOrder = ['Edat mitjana', 'Renaixement', 'Barroc', 'Classicisme', 'Romanticisme', 'Segle XX', 'Segle XXI'];
+
+function catalogueControls(items, columns, placeholder) {
+  const facets = columns.filter(([key]) => !['titol', 'any'].includes(key)).map(([key, label]) => {
+    const choices = [...new Set(items.map((item) => item[key]).filter(Boolean))].sort((a, b) => a.localeCompare(b, 'ca'));
+    return choices.length < 2 ? '' : '<label class="catalogue-control">' + label +
+      '<select data-filter="' + key + '" aria-controls="obres"><option value="">Qualsevol</option>' +
+      choices.map((value) => '<option value="' + esc(value) + '">' + esc(value) + '</option>').join('') + '</select></label>';
+  });
+  const sortOptions = columns.map(([key, label]) => {
+    const oldest = { any: 'més antic', epoca: 'més antiga' }[key];
+    return '<option value="' + key + ':ascending">' + label + ' · ' + (oldest ?? 'A–Z') + '</option>' +
+      '<option value="' + key + ':descending">' + label + (oldest ? ' · més recent' : ' · Z–A') + '</option>';
+  }).join('');
+  return '<div class="catalogue-toolbar" hidden><label class="catalogue-control catalogue-search" for="cerca">Cerca' +
+    '<input id="cerca" type="search" aria-controls="obres" placeholder="' + esc(placeholder) + '"></label>' +
+    '<label class="catalogue-control catalogue-mobile-sort">Ordena per' +
+    '<select data-sort-select aria-controls="obres">' + sortOptions + '</select></label>' + facets.join('') + '</div>';
+}
+
+function catalogue(items, { title, description, placeholder, columns, variant, order, empty }) {
+  const interactive = items.length > 1;
+  const hasProfiles = items.some((item) => item.profile);
   const hasThumbnails = items.some((item) => item.thumbnail);
   return '<section id="cataleg" class="collection ' + variant + (hasThumbnails ? ' has-thumbnails' : '') +
-    '" aria-labelledby="tit-cataleg"><div class="section-top"><div><h1 id="tit-cataleg">' + esc(title) + '</h1>' +
-    paragraphs(description) + '</div>' +
-    (items.length > 1 ? '<div class="filter" hidden><label for="cerca">Cerca al catàleg</label>' +
-      '<input id="cerca" type="search" aria-controls="obres" placeholder="' + esc(placeholder) + '"></div>' : '') +
-    '</div>' + (items.length ?
-      '<div class="work work-columns" aria-hidden="true">' +
-      columns.map((column) => '<span>' + esc(column) + '</span>').join('') + '</div>' +
-      '<ul id="obres" class="works" role="list">' + items.map(renderRow).join('') + '</ul>' +
-      '<p class="empty" id="sense-resultats" role="status" hidden></p>' :
+    '" aria-labelledby="tit-cataleg"><header class="section-top"><h1 id="tit-cataleg">' + esc(title) + '</h1>' +
+    paragraphs(description) + '</header>' +
+    (interactive ? catalogueControls(items, columns, placeholder) : '') +
+    (items.length ? '<table class="works" role="table" aria-labelledby="tit-cataleg" data-order="' + order +
+      '"><thead role="rowgroup"><tr role="row">' + columns.map(([key, label]) =>
+        '<th scope="col" role="columnheader" data-column="' + key + '">' +
+        '<span class="column-label">' + label + '</span>' +
+        (interactive ? '<button class="sort-column" type="button" data-sort="' + key + '" hidden>' +
+          label + '<span class="sort-icon" aria-hidden="true">↕</span></button>' : '') + '</th>'
+      ).join('') + (hasProfiles ? '<th scope="col" role="columnheader">Recurs</th>' : '') +
+      '</tr></thead><tbody id="obres" role="rowgroup">' +
+      items.map((item) => catalogueRow(item, columns, hasProfiles)).join('') + '</tbody></table>' +
+      '<p class="catalogue-results" id="resultats" role="status"></p>' :
       '<p class="empty">' + esc(empty) + '</p>') + '</section>';
 }
 
-function compositionRow(work) {
-  return '<li><a class="work" href="' + href('obra/' + slug(work.id) + '/') + '">' +
-    '<span class="work-title">' + esc(work.titol) + '</span>' +
-    '<span class="work-meta">' + esc(work.formacio) + '</span>' +
-    '<span class="work-year">' + esc(work.any) + '</span>' +
-    '<span class="work-arrow" aria-hidden="true">›</span></a></li>';
-}
-
-function analysisRow({ id, title, composer, url, access, isReserved, profile, thumbnail }) {
-  const titleLink = url ? anchor(url, title, ' class="work-title"') : '<span class="work-title">' + esc(title) + '</span>';
-  const preview = thumbnail ? '<img class="work-thumbnail" src="' + esc(thumbnail) +
+function catalogueRow(item, columns, hasProfiles) {
+  const title = item.url ? anchor(item.url, item.titol, ' class="work-title"') :
+    '<span class="work-title">' + esc(item.titol) + '</span>';
+  const thumbnail = item.thumbnail ? '<img class="work-thumbnail" src="' + esc(item.thumbnail) +
     '" width="32" height="44" alt="" loading="lazy" decoding="async">' : '';
-  const profileLink = profile ? anchor(profile, 'Mapa de calor', ' class="profile-trigger" data-profile-title="' +
-    esc(title) + '" aria-label="' + esc('Mapa de calor de ' + title) + '"') : '';
-  return '<li id="' + esc(id) + '"><div class="work">' +
-    '<div class="work-name">' + preview + titleLink + '</div><span class="work-meta">' + esc(composer) + '</span>' +
-    '<div class="work-access"><span' + (isReserved ? ' class="reserved"' : '') + '>' + esc(access) + '</span></div>' +
-    '<div class="work-profile">' + profileLink + '</div></div></li>';
+  const profile = item.profile ? anchor(item.profile, 'Mapa de calor', ' class="profile-trigger" data-profile-title="' +
+    esc(item.titol) + '" aria-label="' + esc('Mapa de calor de ' + item.titol) + '"') : '';
+  const cells = columns.map(([key, label]) => {
+    const value = item[key] ?? '';
+    const attrs = ' class="cell-' + key + '" data-field="' + key + '" data-value="' + esc(value) + '"';
+    if (key === 'titol') {
+      return '<th scope="row" role="rowheader"' + attrs + '><div class="work-name">' +
+        thumbnail + title + '</div></th>';
+    }
+    const display = key === 'access' ? '<span class="access-label' + (item.isReserved ? ' reserved' : '') + '">' +
+      esc(value) + '</span>' : esc(value || '—');
+    const period = key === 'epoca' ? periodOrder.indexOf(value) : -1;
+    return '<td role="cell"' + attrs + (period >= 0 ? ' data-rank="' + period + '"' : '') +
+      '><span class="cell-label">' + label + '</span>' + display + '</td>';
+  });
+  return '<tr role="row" id="' + esc(item.id) + '">' + cells.join('') +
+    (hasProfiles ? '<td role="cell" class="cell-profile">' + profile + '</td>' : '') + '</tr>';
 }
 
 function profileDialog() {
@@ -150,10 +180,10 @@ for (const work of works) {
   const path = 'obra/' + id + '/';
   const pdf = await publicAsset(id, work.pdf, ['.pdf']);
   const audio = await publicAsset(id, work.audio, ['.mp3', '.m4a', '.ogg', '.wav', '.opus']);
-  const fields = [['Any', work.any], ['Durada', work.durada], ['Idioma', work.idioma], ['Crèdits', work.credits]]
+  const fields = [['Tipus', work.tipus], ['Any', work.any], ['Durada', work.durada], ['Idioma', work.idioma], ['Crèdits', work.credits]]
     .filter(([, value]) => value !== undefined && value !== null && value !== '');
   await emit(path + 'index.html', page(work.titol, 'obres',
-    '<header class="detail-lead reading">' + anchor(href('#cataleg'), 'Torna al catàleg', ' class="back-link"') +
+    '<header class="detail-lead reading">' + anchor(href('obres/#cataleg'), 'Torna al catàleg', ' class="back-link"') +
     '<h1>' + esc(work.titol) + '</h1>' + (work.formacio ? paragraphs(work.formacio) : '') +
     '</header><article class="reading article">' +
     (fields.length ? '<dl>' + fields.map(([label, value]) => '<div><dt>' + esc(label) + '</dt><dd>' +
@@ -167,23 +197,37 @@ for (const work of works) {
     '</article>', path));
 }
 
-await emit('index.html', page('Obres', 'obres', catalogue(works, {
+const compositions = works.map((work) => ({ ...work, url: href('obra/' + slug(work.id) + '/') }));
+await emit('obres/index.html', page('Obres', 'obres', catalogue(compositions, {
   title: 'Obres',
-  placeholder: 'Títol, formació o any',
-  columns: ['Obra', 'Formació', 'Any', ''],
+  placeholder: 'Títol, tipus, formació o any',
+  columns: [['titol', 'Títol'], ['tipus', 'Tipus'], ['formacio', 'Formació'], ['any', 'Any']],
   variant: 'compositions',
-  renderRow: compositionRow,
+  order: 'any:descending',
   empty: 'Les obres apareixeran aquí a mesura que les publiqui.',
-})));
+}), 'obres/'));
 
 const awardedWork = works.some((work) => work.id === 'colorismes') ?
   anchor(href('obra/colorismes/'), 'Colorismes') : 'Colorismes';
-await emit('biografia/index.html', page('Biografia', 'biografia',
-  '<header class="section-top"><h1>Biografia</h1></header><article class="reading biography">' +
-  paragraphs(config.biografia) + '<section class="highlight"><h2>Reconeixements</h2>' +
-  '<h3>Premi de Composició Musical Paquita Madriguera</h3>' +
+const awardUrl = https(config.premi);
+const biographyCa = '<section class="biography-column" lang="ca" aria-labelledby="bio-ca">' +
+  '<h2 id="bio-ca" class="language-label">Català</h2>' + paragraphs(config.biografia) +
+  '<section class="highlight"><h3>Reconeixements</h3>' +
+  '<p class="award-title">Premi de Composició Musical Paquita Madriguera</p>' +
   '<p>Rep el guardó als Premis Ciutat d’Igualada de 2026 per l’obra ' + awardedWork + '.</p>' +
-  anchor(https(config.premi), 'Llegeix la crònica dels premis') + '</section></article>', 'biografia/'));
+  anchor(awardUrl, 'Llegeix la crònica dels premis') + '</section></section>';
+const biographyEn = config.biografiaAngles?.length ?
+  '<section class="biography-column" lang="en" aria-labelledby="bio-en">' +
+  '<h2 id="bio-en" class="language-label">English</h2>' + paragraphs(config.biografiaAngles) +
+  '<section class="highlight"><h3>Recognition</h3>' +
+  '<p class="award-title">Paquita Madriguera Prize for Musical Composition</p>' +
+  '<p>He receives the prize at the 2026 Ciutat d’Igualada Awards for ' + awardedWork + '.</p>' +
+  anchor(awardUrl, 'Read the awards coverage (in Catalan)') + '</section></section>' : '';
+const biography = page('Biografia', 'biografia',
+  '<header class="section-top"><h1>Biografia</h1></header><article class="biography">' +
+  biographyCa + biographyEn + '</article>');
+await emit('index.html', biography);
+await emit('biografia/index.html', biography);
 
 const analyses = [...config.analisi].sort((a, b) => a.compositor.localeCompare(b.compositor, 'ca') ||
   a.titol.localeCompare(b.titol, 'ca'));
@@ -193,7 +237,7 @@ const analysisItems = await Promise.all(analyses.map(async (work) => {
   const isReserved = work.acces === 'reservat';
   const url = work.url ? (isReserved ? githubFolder(work.url) : https(work.url)) : null;
   return {
-    id, title: work.titol, composer: work.compositor, url, isReserved,
+    ...work, id, url, isReserved,
     access: isReserved ? (url ? 'Reservat' : 'Reservat (pendent)') : (url ? 'Obert' : 'En preparació'),
     profile: await publicAsset(id, work.perfil, ['.png']),
     thumbnail: await publicAsset(id, work.miniatura, ['.png', '.webp', '.jpg', '.jpeg']),
@@ -202,11 +246,14 @@ const analysisItems = await Promise.all(analyses.map(async (work) => {
 await emit('analisi/index.html', page('Anàlisi', 'analisi',
   catalogue(analysisItems, {
     title: 'Anàlisi',
-    description: 'Les fitxes amb accés reservat s’obren a GitHub i requereixen identificació.',
-    placeholder: 'Títol o compositor',
-    columns: ['Obra', 'Compositor', 'Accés', ''],
+    description: 'Aquí recullo les obres que he analitzat i comparteixo els materials de consulta que puc fer públics, com ara els mapes de calor de les tensions. Les fitxes reservades s’obren a GitHub i requereixen identificació.',
+    placeholder: 'Títol, autor, tipus, formació o època',
+    columns: [
+      ['titol', 'Títol'], ['compositor', 'Autor'], ['tipus', 'Tipus'], ['formacio', 'Formació'],
+      ['epoca', 'Època'], ['access', 'Accés'],
+    ],
     variant: 'analyses',
-    renderRow: analysisRow,
+    order: 'compositor:ascending',
     empty: 'Les obres estudiades apareixeran aquí.',
   }) + (analysisItems.some((work) => work.profile) ? profileDialog() : ''), 'analisi/'));
 await emit('.nojekyll', '');

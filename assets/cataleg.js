@@ -1,30 +1,80 @@
-const filter = document.querySelector('.filter');
+const toolbar = document.querySelector('.catalogue-toolbar');
 
-if (filter) {
-  const input = filter.querySelector('input');
-  const rows = [...document.querySelectorAll('#obres > li')];
-  const empty = document.querySelector('#sense-resultats');
+if (toolbar) {
+  const input = toolbar.querySelector('#cerca');
+  const filters = [...toolbar.querySelectorAll('[data-filter]')];
+  const sortSelect = toolbar.querySelector('[data-sort-select]');
+  const table = document.querySelector('.works');
+  const body = table.tBodies[0];
+  const headers = [...table.querySelectorAll('[data-column]')];
+  const status = document.querySelector('#resultats');
+  const collator = new Intl.Collator('ca', { numeric: true, sensitivity: 'base' });
   const normalize = (value) => value.toLocaleLowerCase('ca').normalize('NFD')
     .replace(/\p{M}/gu, '').replace(/[’']/g, "'");
-  const searchable = rows.map((row) => {
-    const fields = [...row.querySelectorAll('.work-title, .work-meta, .work-year')];
-    return normalize(fields.map((field) => field.textContent).join(' '));
+  const rows = [...body.rows].map((element, index) => {
+    const cells = Object.fromEntries([...element.querySelectorAll('[data-field]')]
+      .map((cell) => [cell.dataset.field, cell.dataset]));
+    const search = normalize(Object.values(cells).map(({ value }) => value).join(' '));
+    return { element, cells, search, index };
   });
 
-  function update() {
-    const words = normalize(input.value).trim().split(/\s+/);
-    let matches = 0;
-    rows.forEach((row, index) => {
-      row.hidden = !words.every((word) => searchable[index].includes(word));
-      if (!row.hidden) matches++;
+  function order() {
+    const [key, direction] = sortSelect.value.split(':');
+    const sign = direction === 'ascending' ? 1 : -1;
+    const sorted = [...rows].sort((a, b) => {
+      const first = a.cells[key];
+      const second = b.cells[key];
+      if (!first.value || !second.value) return Number(!first.value) - Number(!second.value) || a.index - b.index;
+      if ((first.rank === undefined) !== (second.rank === undefined)) {
+        return Number(first.rank === undefined) - Number(second.rank === undefined);
+      }
+      const comparison = first.rank === undefined ?
+        collator.compare(first.value, second.value) : Number(first.rank) - Number(second.rank);
+      return sign * comparison || a.index - b.index;
     });
-    empty.hidden = matches !== 0;
-    empty.textContent = matches ? '' : 'Cap obra coincideix amb la cerca.';
+    body.append(...sorted.map(({ element }) => element));
+    for (const header of headers) {
+      const active = header.dataset.column === key;
+      if (active) header.setAttribute('aria-sort', direction);
+      else header.removeAttribute('aria-sort');
+      header.querySelector('.sort-icon').textContent = active ? (sign === 1 ? '↑' : '↓') : '↕';
+    }
   }
 
-  filter.hidden = false;
-  input.addEventListener('input', update);
-  update();
+  function filter() {
+    const query = normalize(input.value).trim();
+    const words = query ? query.split(/\s+/) : [];
+    const selected = filters.filter((control) => control.value);
+    let matches = 0;
+    for (const { element, cells, search } of rows) {
+      const visible = words.every((word) => search.includes(word)) &&
+        selected.every((control) => cells[control.dataset.filter].value === control.value);
+      element.hidden = !visible;
+      if (visible) matches++;
+    }
+    status.textContent = matches === 0 ? 'Cap obra coincideix amb els filtres.' :
+      (words.length || selected.length ? matches + (matches === 1 ? ' obra trobada.' : ' obres trobades.') : '');
+  }
+
+  for (const header of headers) {
+    const button = header.querySelector('button');
+    if (!button) continue;
+    button.addEventListener('click', () => {
+      const key = button.dataset.sort;
+      const direction = header.getAttribute('aria-sort') === 'ascending' ? 'descending' : 'ascending';
+      sortSelect.value = key + ':' + direction;
+      order();
+    });
+    header.querySelector('.column-label').hidden = true;
+    button.hidden = false;
+  }
+  sortSelect.value = table.dataset.order;
+  sortSelect.addEventListener('change', order);
+  input.addEventListener('input', filter);
+  for (const select of filters) select.addEventListener('change', filter);
+  order();
+  filter();
+  toolbar.hidden = false;
 }
 
 const profileDialog = document.querySelector('#profile-dialog');
