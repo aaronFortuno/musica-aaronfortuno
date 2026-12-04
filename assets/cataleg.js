@@ -84,6 +84,15 @@ const workToggles = table?.querySelectorAll('.work-toggle');
 
 if (workToggles?.length) {
   const disclosures = new Map();
+  let activeWork;
+
+  function openWork(id) {
+    if (activeWork === id) return;
+    disclosures.get(activeWork)?.(false);
+    disclosures.get(id)?.(true);
+    activeWork = id;
+  }
+
   for (const button of workToggles) {
     const row = button.closest('tr');
     const details = row.nextElementSibling;
@@ -96,11 +105,14 @@ if (workToggles?.length) {
     setOpen(false);
     row.querySelector('.work-title-static').hidden = true;
     button.hidden = false;
-    row.addEventListener('click', () => setOpen(button.getAttribute('aria-expanded') !== 'true'));
+    row.addEventListener('click', () => openWork(activeWork === row.id ? undefined : row.id));
     disclosures.set(row.id, setOpen);
   }
 
-  const openLinkedWork = () => disclosures.get(location.hash.slice(1))?.(true);
+  const openLinkedWork = () => {
+    const id = location.hash.slice(1);
+    if (disclosures.has(id)) openWork(id);
+  };
   openLinkedWork();
   table.dataset.disclosures = '';
   window.addEventListener('hashchange', openLinkedWork);
