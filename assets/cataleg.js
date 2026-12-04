@@ -16,7 +16,8 @@ if (toolbar) {
     const details = next?.classList.contains('work-details') ? next : null;
     const cells = Object.fromEntries([...element.querySelectorAll('[data-field]')]
       .map((cell) => [cell.dataset.field, cell.dataset]));
-    const search = normalize(Object.values(cells).map(({ value }) => value).join(' '));
+    const terms = Object.values(cells).flatMap(({ value, filterValue }) => [value, filterValue ?? '']);
+    const search = normalize([element.dataset.search ?? '', ...terms].join(' '));
     return { element, details, cells, search, index };
   });
 
@@ -50,7 +51,10 @@ if (toolbar) {
     let matches = 0;
     for (const { element, details, cells, search } of rows) {
       const visible = words.every((word) => search.includes(word)) &&
-        selected.every((control) => cells[control.dataset.filter].value === control.value);
+        selected.every((control) => {
+          const { value, filterValue } = cells[control.dataset.filter];
+          return (filterValue ?? value) === control.value;
+        });
       element.hidden = !visible;
       if (details) details.hidden = !visible;
       if (visible) matches++;

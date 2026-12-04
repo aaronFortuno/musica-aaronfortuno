@@ -16,7 +16,8 @@
       "any": 2026,
       "formacio": "Quartet de corda, piano, percussions, 4 narradors i cor infantil a 2 veus",
       "durada": "50–55 min aprox.",
-      "descripcio": "La cantata gira al voltant del roure centenari de la urbanització de les Pinedes de l’Armengol, a la Torre de Claramunt, i del patrimoni històric i cultural de la zona."
+      "descripcio": "La cantata gira al voltant del roure centenari de la urbanització de les Pinedes de l’Armengol, a la Torre de Claramunt, i del patrimoni històric i cultural de la zona.",
+      "grupFormacio": "Cor"
     },
     {
       "id": "colorismes",
@@ -30,29 +31,34 @@
       ],
       "tipus": "Instrumental",
       "numero": 2,
-      "durada": "Uns 6 min 30 s, segons la interpretació"
+      "durada": "Uns 6 min 30 s, segons la interpretació",
+      "grupFormacio": "Cambra"
     },
     {
       "id": "senzillesa-de-cor",
       "titol": "Senzillesa de cor",
       "publica": true,
       "numero": 3,
-      "tipus": "Cant de comunió",
+      "tipus": "Coral",
       "formacio": "Cor mixt",
       "any": 2026,
       "durada": "Uns 4 min 15 s",
-      "motivacio": "L’obra s’inspira en un passatge dels Fets dels Apòstols (Ac 2, 46–47)."
+      "motivacio": "L’obra s’inspira en un passatge dels Fets dels Apòstols (Ac 2, 46–47).",
+      "genere": "Cant de comunió",
+      "grupFormacio": "Cor"
     },
     {
       "id": "unus-panis",
       "titol": "Unus panis",
       "publica": true,
       "numero": 4,
-      "tipus": "Cant de comunió",
+      "tipus": "Coral",
       "formacio": "Cor mixt i orgue",
       "any": 2026,
       "durada": "Uns 4 min 35 s",
-      "motivacio": "La melodia gregoriana original del communio 7 és la base sobre la qual es construeix l’obra."
+      "motivacio": "La melodia gregoriana original del communio 7 és la base sobre la qual es construeix l’obra.",
+      "genere": "Cant de comunió",
+      "grupFormacio": "Cor"
     }
   ],
   "analisi": [
@@ -65,7 +71,8 @@
       "url": "https://github.com/aaronFortuno/musica-aaronfortuno-reservades/tree/main/ubi-caritas-maurice-durufle",
       "tipus": "Coral",
       "formacio": "SATB a cappella",
-      "epoca": "Segle XX"
+      "epoca": "Segle XX",
+      "grupFormacio": "Cor"
     },
     {
       "id": "ave-maris-stella-josep-olle",
@@ -76,7 +83,8 @@
       "url": "https://github.com/aaronFortuno/musica-aaronfortuno-reservades/tree/main/ave-maris-stella-josep-olle",
       "tipus": "Coral",
       "formacio": "SATB div. a cappella",
-      "epoca": "Segle XXI"
+      "epoca": "Segle XXI",
+      "grupFormacio": "Cor"
     }
   ],
   "biografiaAngles": [

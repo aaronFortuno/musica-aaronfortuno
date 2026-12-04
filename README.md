@@ -6,9 +6,11 @@ La portada és la biografia bilingüe. `/biografia/` també hi dona accés. Els 
 
 ## Editar i compilar
 
-Edita `cataleg.json` i executa `node build.mjs` amb Node.js 24. La sortida és `dist/`. Cada composició té una fitxa desplegable amb enllaç directe a `/obres/#<id>`. Les fitxes poden incloure `tipus`, `any`, `formacio`, `durada`, `idioma`, `credits`, `drets`, `descripcio`, `motivacio`, `estrena`, `escolta`, `audio` i `pdf`. `descripcio`, `motivacio` i `estrena` admeten un text o una llista de paràgrafs. Els arxius de publicació pròpia van a `recursos/` i es copien a la compilació només si una fitxa hi fa referència. Una fitxa amb `publica: false` queda fora de la compilació.
+Edita `cataleg.json` i executa `node build.mjs` amb Node.js 24. La sortida és `dist/`. Cada composició té una fitxa desplegable amb enllaç directe a `/obres/#<id>`. Les fitxes poden incloure `tipus`, `genere`, `any`, `formacio`, `durada`, `idioma`, `credits`, `drets`, `descripcio`, `motivacio`, `estrena`, `escolta`, `audio` i `pdf`. `descripcio`, `motivacio` i `estrena` admeten un text o una llista de paràgrafs. Els arxius de publicació pròpia van a `recursos/` i es copien a la compilació només si una fitxa hi fa referència. Una fitxa amb `publica: false` queda fora de la compilació.
 
 El camp opcional `numero` assigna el número de catàleg a una obra. Escriu-lo com un enter (`2`) i el web el mostra amb un mínim de tres xifres (`002`). Les obres numerades apareixen primer, en ordre de catàleg.
+
+A obres i anàlisis, `formacio` descriu la instrumentació o les veus que es mostren al catàleg i `grupFormacio` indica la categoria del filtre, com ara `Cambra`, `Cor` o `Orquestra`. Si una entrada no té grup assignat, es pot trobar amb la cerca de text.
 
 Les fitxes d’anàlisi poden indicar `tipus`, `formacio` i `epoca`. El catàleg ordena cronològicament Edat mitjana, Renaixement, Barroc, Classicisme, Romanticisme, Segle XX i Segle XXI. Altres etiquetes d’època s’ordenen alfabèticament després d’aquestes.
 

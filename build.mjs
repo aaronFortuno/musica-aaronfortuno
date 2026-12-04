@@ -75,9 +75,13 @@ const catalogueNumber = (value) => value == null ? '' : String(value).padStart(3
 
 const periodOrder = ['Edat mitjana', 'Renaixement', 'Barroc', 'Classicisme', 'Romanticisme', 'Segle XX', 'Segle XXI'];
 
+function catalogueFilterValue(item, key) {
+  return key === 'formacio' ? item.grupFormacio : item[key];
+}
+
 function catalogueControls(items, columns, placeholder) {
   const facets = columns.filter(([key]) => !['titol', 'any', 'numero'].includes(key)).map(([key, label]) => {
-    const choices = [...new Set(items.map((item) => item[key]).filter(Boolean))].sort((a, b) => a.localeCompare(b, 'ca'));
+    const choices = [...new Set(items.map((item) => catalogueFilterValue(item, key)).filter(Boolean))].sort((a, b) => a.localeCompare(b, 'ca'));
     return choices.length < 2 ? '' : '<label class="catalogue-control">' + label +
       '<select data-filter="' + key + '" aria-controls="obres"><option value="">Qualsevol</option>' +
       choices.map((value) => '<option value="' + esc(value) + '">' + esc(value) + '</option>').join('') + '</select></label>';
@@ -132,7 +136,8 @@ function catalogueRow(item, columns, hasProfiles, details) {
     esc(item.titol) + '" aria-label="' + esc('Mapa de calor de ' + item.titol) + '"') : '';
   const cells = columns.map(([key, label]) => {
     const value = item[key] ?? '';
-    const attrs = ' class="cell-' + key + '" data-field="' + key + '" data-value="' + esc(value) + '"';
+    const facet = key === 'formacio' ? ' data-filter-value="' + esc(catalogueFilterValue(item, key)) + '"' : '';
+    const attrs = ' class="cell-' + key + '" data-field="' + key + '" data-value="' + esc(value) + '"' + facet;
     if (key === 'titol') {
       return '<th scope="row" role="rowheader"' + attrs + '><div class="work-name">' +
         thumbnail + title + '</div></th>';
@@ -143,7 +148,8 @@ function catalogueRow(item, columns, hasProfiles, details) {
     return '<td role="cell"' + attrs + (period >= 0 ? ' data-rank="' + period + '"' : '') +
       '><span class="cell-label">' + label + '</span>' + display + '</td>';
   });
-  const row = '<tr role="row" id="' + esc(item.id) + '"' + (details ? ' class="work-entry"' : '') + '>' +
+  const genre = item.genere ? ' data-search="' + esc(item.genere) + '"' : '';
+  const row = '<tr role="row" id="' + esc(item.id) + '"' + genre + (details ? ' class="work-entry"' : '') + '>' +
     cells.join('') + (hasProfiles ? '<td role="cell" class="cell-profile">' + profile + '</td>' : '') + '</tr>';
   if (!details) return row;
   return row + '<tr class="work-details" role="row"><td role="cell" colspan="' + columns.length + '">' +
@@ -226,7 +232,7 @@ async function compositionDetails(work) {
   const pdf = await publicAsset(id, work.pdf, ['.pdf']);
   const audio = await publicAsset(id, work.audio, ['.mp3', '.m4a', '.ogg', '.wav', '.opus']);
   const fields = [
-    ['Núm. de catàleg', catalogueNumber(work.numero)], ['Tipus', work.tipus], ['Any', work.any],
+    ['Núm. de catàleg', catalogueNumber(work.numero)], ['Tipus', work.tipus], ['Gènere', work.genere], ['Any', work.any],
     ['Formació', work.formacio], ['Durada', work.durada], ['Idioma', work.idioma], ['Crèdits', work.credits],
   ].filter(([, value]) => value !== undefined && value !== null && value !== '');
   const notes = [
