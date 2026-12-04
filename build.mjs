@@ -182,7 +182,7 @@ await emit('biografia/index.html', page('Biografia', 'biografia',
   '<header class="section-top"><h1>Biografia</h1></header><article class="reading biography">' +
   paragraphs(config.biografia) + '<section class="highlight"><h2>Reconeixements</h2>' +
   '<h3>Premi de Composició Musical Paquita Madriguera</h3>' +
-  '<p>Premis Ciutat d’Igualada, 2026. Vaig rebre el premi per ' + awardedWork + '.</p>' +
+  '<p>Rep el guardó als Premis Ciutat d’Igualada de 2026 per l’obra ' + awardedWork + '.</p>' +
   anchor(https(config.premi), 'Llegeix la crònica dels premis') + '</section></article>', 'biografia/'));
 
 const analyses = [...config.analisi].sort((a, b) => a.compositor.localeCompare(b.compositor, 'ca') ||
