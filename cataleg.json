@@ -14,7 +14,9 @@
       "numero": 1,
       "tipus": "Cantata infantil",
       "any": 2026,
-      "formacio": "Quartet de corda, piano, percussions, 4 narradors i cor infantil a 2 veus"
+      "formacio": "Quartet de corda, piano, percussions, 4 narradors i cor infantil a 2 veus",
+      "durada": "50–55 min aprox.",
+      "descripcio": "La cantata gira al voltant del roure centenari de la urbanització de les Pinedes de l’Armengol, a la Torre de Claramunt, i del patrimoni històric i cultural de la zona."
     },
     {
       "id": "colorismes",
@@ -27,7 +29,8 @@
         "Premi de Composició Musical Paquita Madriguera dels Premis Ciutat d’Igualada 2026."
       ],
       "tipus": "Instrumental",
-      "numero": 2
+      "numero": 2,
+      "durada": "Uns 6 min 30 s, segons la interpretació"
     },
     {
       "id": "senzillesa-de-cor",
@@ -35,8 +38,10 @@
       "publica": true,
       "numero": 3,
       "tipus": "Cant de comunió",
-      "formacio": "SATB",
-      "any": 2026
+      "formacio": "Cor mixt",
+      "any": 2026,
+      "durada": "Uns 4 min 15 s",
+      "motivacio": "L’obra s’inspira en un passatge dels Fets dels Apòstols (Ac 2, 46–47)."
     },
     {
       "id": "unus-panis",
@@ -44,8 +49,10 @@
       "publica": true,
       "numero": 4,
       "tipus": "Cant de comunió",
-      "formacio": "SATB + orgue",
-      "any": 2026
+      "formacio": "Cor mixt i orgue",
+      "any": 2026,
+      "durada": "Uns 4 min 35 s",
+      "motivacio": "La melodia gregoriana original del communio 7 és la base sobre la qual es construeix l’obra."
     }
   ],
   "analisi": [
