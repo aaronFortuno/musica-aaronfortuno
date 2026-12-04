@@ -1,21 +1,23 @@
+const table = document.querySelector('.works');
 const toolbar = document.querySelector('.catalogue-toolbar');
 
 if (toolbar) {
   const input = toolbar.querySelector('#cerca');
   const filters = [...toolbar.querySelectorAll('[data-filter]')];
   const sortSelect = toolbar.querySelector('[data-sort-select]');
-  const table = document.querySelector('.works');
   const body = table.tBodies[0];
   const headers = [...table.querySelectorAll('[data-column]')];
   const status = document.querySelector('#resultats');
   const collator = new Intl.Collator('ca', { numeric: true, sensitivity: 'base' });
   const normalize = (value) => value.toLocaleLowerCase('ca').normalize('NFD')
     .replace(/\p{M}/gu, '').replace(/[’']/g, "'");
-  const rows = [...body.rows].map((element, index) => {
+  const rows = [...body.rows].filter((row) => !row.classList.contains('work-details')).map((element, index) => {
+    const next = element.nextElementSibling;
+    const details = next?.classList.contains('work-details') ? next : null;
     const cells = Object.fromEntries([...element.querySelectorAll('[data-field]')]
       .map((cell) => [cell.dataset.field, cell.dataset]));
     const search = normalize(Object.values(cells).map(({ value }) => value).join(' '));
-    return { element, cells, search, index };
+    return { element, details, cells, search, index };
   });
 
   function order() {
@@ -32,7 +34,7 @@ if (toolbar) {
         collator.compare(first.value, second.value) : Number(first.rank) - Number(second.rank);
       return sign * comparison || a.index - b.index;
     });
-    body.append(...sorted.map(({ element }) => element));
+    body.append(...sorted.flatMap(({ element, details }) => details ? [element, details] : [element]));
     for (const header of headers) {
       const active = header.dataset.column === key;
       if (active) header.setAttribute('aria-sort', direction);
@@ -46,10 +48,11 @@ if (toolbar) {
     const words = query ? query.split(/\s+/) : [];
     const selected = filters.filter((control) => control.value);
     let matches = 0;
-    for (const { element, cells, search } of rows) {
+    for (const { element, details, cells, search } of rows) {
       const visible = words.every((word) => search.includes(word)) &&
         selected.every((control) => cells[control.dataset.filter].value === control.value);
       element.hidden = !visible;
+      if (details) details.hidden = !visible;
       if (visible) matches++;
     }
     status.textContent = matches === 0 ? 'Cap obra coincideix amb els filtres.' :
@@ -75,6 +78,32 @@ if (toolbar) {
   order();
   filter();
   toolbar.hidden = false;
+}
+
+const workToggles = table?.querySelectorAll('.work-toggle');
+
+if (workToggles?.length) {
+  const disclosures = new Map();
+  for (const button of workToggles) {
+    const row = button.closest('tr');
+    const details = row.nextElementSibling;
+    const setOpen = (open) => {
+      button.setAttribute('aria-expanded', String(open));
+      row.toggleAttribute('data-open', open);
+      details.inert = !open;
+      details.setAttribute('aria-hidden', String(!open));
+    };
+    setOpen(false);
+    row.querySelector('.work-title-static').hidden = true;
+    button.hidden = false;
+    row.addEventListener('click', () => setOpen(button.getAttribute('aria-expanded') !== 'true'));
+    disclosures.set(row.id, setOpen);
+  }
+
+  const openLinkedWork = () => disclosures.get(location.hash.slice(1))?.(true);
+  openLinkedWork();
+  table.dataset.disclosures = '';
+  window.addEventListener('hashchange', openLinkedWork);
 }
 
 const profileDialog = document.querySelector('#profile-dialog');

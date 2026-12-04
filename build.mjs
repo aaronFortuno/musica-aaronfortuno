@@ -1,10 +1,12 @@
 import { copyFile, lstat, mkdir, readFile, rm, writeFile } from 'node:fs/promises';
 import { extname } from 'node:path';
+import { createHash } from 'node:crypto';
 
 const root = new URL('./', import.meta.url);
 const dist = new URL('dist/', root);
 const config = JSON.parse(await readFile(new URL('cataleg.json', root), 'utf8'));
 const base = baseUrl(process.env.SITE_URL || 'https://musica.aaronfortuno.com/');
+const assetVersions = new Map();
 
 function baseUrl(value) {
   const url = https(value);
@@ -36,6 +38,7 @@ const href = (path = '') => {
   const url = new URL(path, base);
   return url.pathname + url.hash;
 };
+const assetHref = (name) => href('assets/' + name) + '?v=' + assetVersions.get(name);
 const paragraphs = (value) => (Array.isArray(value) ? value : [value])
   .filter(Boolean).map((text) => '<p>' + esc(text) + '</p>').join('');
 const anchor = (path, label, attrs = '') => '<a href="' + esc(path) + '"' + attrs + '>' + esc(label) + '</a>';
@@ -54,13 +57,13 @@ function page(title, section, body, path = '') {
     '<html lang="ca"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">' +
     '<meta name="theme-color" content="#f8f6f0"><title>' + esc(title) + ' · Aarón Fortuño</title>' +
     '<link rel="canonical" href="' + esc(new URL(path, base)) + '">' +
-    '<link rel="icon" href="' + href('assets/monograma.svg') + '" type="image/svg+xml">' +
-    '<link rel="stylesheet" href="' + href('assets/estil.css') + '">' +
-    (isCatalogue ? '<script src="' + href('assets/cataleg.js') + '" defer></script>' : '') +
+    '<link rel="icon" href="' + assetHref('monograma.svg') + '" type="image/svg+xml">' +
+    '<link rel="stylesheet" href="' + assetHref('estil.css') + '">' +
+    (isCatalogue ? '<script src="' + assetHref('cataleg.js') + '" defer></script>' : '') +
     '</head><body>' +
     anchor('#contingut', 'Salta al contingut', ' class="skip"') +
     '<header class="masthead"><div class="shell masthead-inner"><a class="brand" href="' + href() + '">' +
-    '<img src="' + href('assets/monograma.svg') + '" alt="" width="36" height="36"><span>Aarón Fortuño</span></a>' +
+    '<img src="' + assetHref('monograma.svg') + '" alt="" width="36" height="36"><span>Aarón Fortuño</span></a>' +
     '<nav aria-label="Principal">' +
     nav.map(([route, label, key]) => anchor(href(route), label,
       section === key ? ' aria-current="' + (path === route ? 'page' : 'location') + '"' : '')).join('') +
@@ -110,14 +113,19 @@ function catalogue(items, { title, description, placeholder, columns, variant, o
           label + '<span class="sort-icon" aria-hidden="true">↕</span></button>' : '') + '</th>'
       ).join('') + (hasProfiles ? '<th scope="col" role="columnheader">Recurs</th>' : '') +
       '</tr></thead><tbody id="obres" role="rowgroup">' +
-      items.map((item) => catalogueRow(item, columns, hasProfiles)).join('') + '</tbody></table>' +
+      items.map((item) => catalogueRow(item, columns, hasProfiles, variant === 'compositions' ? item.details : '')).join('') + '</tbody></table>' +
       '<p class="catalogue-results" id="resultats" role="status"></p>' :
       '<p class="empty">' + esc(empty) + '</p>') + '</section>';
 }
 
-function catalogueRow(item, columns, hasProfiles) {
-  const title = item.url ? anchor(item.url, item.titol, ' class="work-title"') :
-    '<span class="work-title">' + esc(item.titol) + '</span>';
+function catalogueRow(item, columns, hasProfiles, details) {
+  const detailId = 'detalls-' + item.id;
+  const title = details ?
+    '<span class="work-title work-title-static">' + esc(item.titol) + '</span>' +
+    '<button type="button" class="work-title work-toggle" aria-expanded="false" aria-controls="' +
+    esc(detailId) + '" hidden>' + esc(item.titol) + '<span class="work-chevron" aria-hidden="true"></span></button>' :
+    (item.url ? anchor(item.url, item.titol, ' class="work-title"') :
+      '<span class="work-title">' + esc(item.titol) + '</span>');
   const thumbnail = item.thumbnail ? '<img class="work-thumbnail" src="' + esc(item.thumbnail) +
     '" width="32" height="44" alt="" loading="lazy" decoding="async">' : '';
   const profile = item.profile ? anchor(item.profile, 'Mapa de calor', ' class="profile-trigger" data-profile-title="' +
@@ -135,8 +143,12 @@ function catalogueRow(item, columns, hasProfiles) {
     return '<td role="cell"' + attrs + (period >= 0 ? ' data-rank="' + period + '"' : '') +
       '><span class="cell-label">' + label + '</span>' + display + '</td>';
   });
-  return '<tr role="row" id="' + esc(item.id) + '">' + cells.join('') +
-    (hasProfiles ? '<td role="cell" class="cell-profile">' + profile + '</td>' : '') + '</tr>';
+  const row = '<tr role="row" id="' + esc(item.id) + '"' + (details ? ' class="work-entry"' : '') + '>' +
+    cells.join('') + (hasProfiles ? '<td role="cell" class="cell-profile">' + profile + '</td>' : '') + '</tr>';
+  if (!details) return row;
+  return row + '<tr class="work-details" role="row"><td role="cell" colspan="' + columns.length + '">' +
+    '<div class="work-detail-reveal" id="' + esc(detailId) + '"><div class="work-detail-clip">' +
+    '<div class="work-detail-content">' + details + '</div></div></div></td></tr>';
 }
 
 function profileDialog() {
@@ -190,37 +202,55 @@ if (new Set(works.map((work) => slug(work.id))).size !== works.length) {
 await rm(dist, { recursive: true, force: true });
 await mkdir(new URL('assets/', dist), { recursive: true });
 for (const name of ['estil.css', 'cataleg.js', 'monograma.svg']) {
-  await copyFile(new URL('assets/' + name, root), new URL('assets/' + name, dist));
+  const content = await readFile(new URL('assets/' + name, root));
+  assetVersions.set(name, createHash('sha256').update(content).digest('hex').slice(0, 12));
+  await emit('assets/' + name, content);
 }
 
-for (const work of works) {
+function workLink(id) {
+  return 'obres/#' + slug(id);
+}
+
+function legacyWorkPage(work) {
+  const target = workLink(work.id);
+  return '<!doctype html>\n<html lang="ca"><head><meta charset="utf-8">' +
+    '<meta name="viewport" content="width=device-width, initial-scale=1">' +
+    '<title>' + esc(work.titol) + ' · Aarón Fortuño</title>' +
+    '<link rel="canonical" href="' + esc(new URL(target, base)) + '">' +
+    '<meta http-equiv="refresh" content="0; url=' + esc(href(target)) + '"></head>' +
+    '<body><main><p>' + anchor(href(target), 'Obre la fitxa de ' + work.titol) + '</p></main></body></html>\n';
+}
+
+async function compositionDetails(work) {
   const id = slug(work.id);
-  const path = 'obra/' + id + '/';
   const pdf = await publicAsset(id, work.pdf, ['.pdf']);
   const audio = await publicAsset(id, work.audio, ['.mp3', '.m4a', '.ogg', '.wav', '.opus']);
-  const description = paragraphs(work.descripcio);
   const fields = [
     ['Núm. de catàleg', catalogueNumber(work.numero)], ['Tipus', work.tipus], ['Any', work.any],
-    ['Durada', work.durada], ['Idioma', work.idioma], ['Crèdits', work.credits],
-  ]
-    .filter(([, value]) => value !== undefined && value !== null && value !== '');
-  await emit(path + 'index.html', page(work.titol, 'obres',
-    '<header class="detail-lead reading">' + anchor(href('obres/#cataleg'), 'Torna al catàleg', ' class="back-link"') +
-    '<h1>' + esc(work.titol) + '</h1>' + (work.formacio ? paragraphs(work.formacio) : '') +
-    '</header><article class="reading article">' +
-    (fields.length ? '<dl>' + fields.map(([label, value]) => '<div><dt>' + esc(label) + '</dt><dd>' +
-      esc(value) + '</dd></div>').join('') + '</dl>' : '') +
-    (description ? '<h2>Sobre l’obra</h2>' + description : '') +
+    ['Formació', work.formacio], ['Durada', work.durada], ['Idioma', work.idioma], ['Crèdits', work.credits],
+  ].filter(([, value]) => value !== undefined && value !== null && value !== '');
+  const notes = [
+    ['Sobre l’obra', work.descripcio], ['Motivació', work.motivacio], ['Estrena', work.estrena],
+  ].map(([label, value]) => {
+    const content = paragraphs(value);
+    return content ? '<section><h2>' + label + '</h2>' + content + '</section>' : '';
+  }).join('');
+  return (fields.length ? '<section class="work-facts"><h2>Fitxa tècnica</h2><dl>' +
+    fields.map(([label, value]) => '<div><dt>' + esc(label) + '</dt><dd>' + esc(value) + '</dd></div>').join('') +
+    '</dl></section>' : '') + notes +
     (audio || work.escolta ? '<section><h2>Escolta</h2>' + (audio ? '<audio controls preload="none" src="' +
       esc(audio) + '"></audio>' : '') + (work.escolta ? anchor(https(work.escolta), 'Enllaç d’escolta') : '') + '</section>' : '') +
     (pdf ? '<section><h2>Partitura</h2><p>' + anchor(pdf, 'Obre el PDF', ' class="button"') +
-      '</p><iframe class="pdf-frame" src="' + esc(pdf) + '" title="Partitura en PDF" loading="lazy"></iframe></section>' : '') +
-    (work.drets ? '<section><h2>Drets i llicència</h2>' + paragraphs(work.drets) + '</section>' : '') +
-    '</article>', path));
+      '</p><iframe class="pdf-frame" src="' + esc(pdf) + '" title="' + esc('Partitura de ' + work.titol) +
+      '" loading="lazy"></iframe></section>' : '') +
+    (work.drets ? '<section><h2>Drets i llicència</h2>' + paragraphs(work.drets) + '</section>' : '');
 }
 
-const compositions = works.map((work) => ({
-  ...work, numero: catalogueNumber(work.numero), url: href('obra/' + slug(work.id) + '/'),
+const compositions = await Promise.all(works.map(async (work) => {
+  const id = slug(work.id);
+  const details = await compositionDetails(work);
+  await emit('obra/' + id + '/index.html', legacyWorkPage(work));
+  return { ...work, numero: catalogueNumber(work.numero), details };
 }));
 const compositionColumns = [['titol', 'Títol'], ['tipus', 'Tipus'], ['formacio', 'Formació'], ['any', 'Any']];
 if (numbers.length) compositionColumns.unshift(['numero', 'Núm.']);
@@ -234,7 +264,7 @@ await emit('obres/index.html', page('Obres', 'obres', catalogue(compositions, {
 }), 'obres/'));
 
 const awardedWork = works.some((work) => work.id === 'colorismes') ?
-  anchor(href('obra/colorismes/'), 'Colorismes') : 'Colorismes';
+  anchor(href(workLink('colorismes')), 'Colorismes') : 'Colorismes';
 const awardUrl = https(config.premi);
 const biographyCa = '<section class="biography-column" lang="ca" aria-labelledby="bio-ca">' +
   '<h2 id="bio-ca" class="language-label">Català</h2>' + paragraphs(config.biografia) +
