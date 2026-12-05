@@ -59,6 +59,21 @@
       "motivacio": "La melodia gregoriana original del communio 7 és la base sobre la qual es construeix l’obra.",
       "genere": "Cant de comunió",
       "grupFormacio": "Cor"
+    },
+    {
+      "id": "plany-pel-que-ha-d-anar-a-la-guerra",
+      "titol": "Plany pel que ha d’anar a la guerra",
+      "publica": true,
+      "numero": 5,
+      "tipus": "Coral",
+      "formacio": "Cor mixt",
+      "grupFormacio": "Cor",
+      "estat": "En elaboració",
+      "motivacio": "S’inspira en la melodia popular homònima, recollida al Cançoner de Pineda.",
+      "fontMelodia": {
+        "titol": "Fons de Música Tradicional (IMF-CSIC) · Z1931 Pineda-147",
+        "url": "https://musicatradicional.imf.csic.es/piece/77025"
+      }
     }
   ],
   "analisi": [

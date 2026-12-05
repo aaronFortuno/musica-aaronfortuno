@@ -148,12 +148,13 @@ function catalogueRow(item, columns, hasResources, details) {
   const resourceLinks = analysis || profile ? '<div class="resource-links">' + analysis + profile + '</div>' : '';
   const resources = resourceLinks || thumbnailControl ?
     '<div class="resource-entry">' + resourceLinks + thumbnailControl + '</div>' : '';
+  const status = item.estat ? '<small class="work-status">' + esc(item.estat) + '</small>' : '';
   const cells = columns.map(([key, label]) => {
     const value = item[key] ?? '';
     const facet = key === 'formacio' ? ' data-filter-value="' + esc(catalogueFilterValue(item, key)) + '"' : '';
     const attrs = ' class="cell-' + key + '" data-field="' + key + '" data-value="' + esc(value) + '"' + facet;
     if (key === 'titol') {
-      return '<th scope="row" role="rowheader"' + attrs + '><div class="work-name">' + title + '</div></th>';
+      return '<th scope="row" role="rowheader"' + attrs + '><div class="work-name">' + title + status + '</div></th>';
     }
     let display = esc(value || '—');
     if (key === 'access') {
@@ -257,12 +258,13 @@ async function compositionDetails(work) {
     ['Núm. de catàleg', catalogueNumber(work.numero)], ['Tipus', work.tipus], ['Gènere', work.genere], ['Any', work.any],
     ['Formació', work.formacio], ['Durada', work.durada], ['Idioma', work.idioma], ['Crèdits', work.credits],
   ].filter(([, value]) => value !== undefined && value !== null && value !== '');
+  const melodySource = work.fontMelodia ?
+    '<p>' + anchor(https(work.fontMelodia.url), work.fontMelodia.titol) + '</p>' : '';
   const notes = [
-    ['Sobre l’obra', work.descripcio], ['Motivació', work.motivacio], ['Estrena', work.estrena],
-  ].map(([label, value]) => {
-    const content = paragraphs(value);
-    return content ? '<section><h2>' + label + '</h2>' + content + '</section>' : '';
-  }).join('');
+    ['Sobre l’obra', paragraphs(work.descripcio)],
+    ['Motivació', paragraphs(work.motivacio) + melodySource],
+    ['Estrena', paragraphs(work.estrena)],
+  ].map(([label, content]) => content ? '<section><h2>' + label + '</h2>' + content + '</section>' : '').join('');
   return (fields.length ? '<section class="work-facts"><h2>Fitxa tècnica</h2><dl>' +
     fields.map(([label, value]) => '<div><dt>' + esc(label) + '</dt><dd>' + esc(value) + '</dd></div>').join('') +
     '</dl></section>' : '') + notes +

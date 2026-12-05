@@ -107,6 +107,7 @@ th[aria-sort] .sort-icon, .works thead th:hover .sort-icon { visibility: visible
 .work-title { font: clamp(1.22rem, 1.9vw, 1.52rem)/1.16 var(--display); letter-spacing: -.024em; }
 .work-name a { text-decoration-color: var(--rule); }
 .work-name a:hover { text-decoration-color: currentColor; }
+.work-status { display: block; margin-top: .2rem; color: var(--muted); font-size: .8125rem; }
 .access-label { display: inline-block; padding: .12rem .45rem; border-radius: .2rem; background: #e6eae3; color: var(--accent); font-size: .875rem; }
 .access-label.reserved { background: #ede5d7; color: #5e4d36; }
 .cell-resources { width: 8.5rem; }
