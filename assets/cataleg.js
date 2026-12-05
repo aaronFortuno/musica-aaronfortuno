@@ -195,12 +195,25 @@ if (typeof resourceDialog?.showModal === 'function') {
     window.addEventListener('afterprint', () => pages.remove(), { once: true });
     window.print();
   });
-  close.addEventListener('click', () => resourceDialog.close());
+  async function closeResource() {
+    if (!resourceDialog.open || resourceDialog.hasAttribute('data-closing')) return;
+    resourceDialog.setAttribute('data-closing', '');
+    const animations = resourceDialog.getAnimations?.() ?? [];
+    await Promise.allSettled(animations.map((animation) => animation.finished));
+    resourceDialog.close();
+    resourceDialog.removeAttribute('data-closing');
+  }
+
+  close.addEventListener('click', closeResource);
+  resourceDialog.addEventListener('cancel', (event) => {
+    event.preventDefault();
+    closeResource();
+  });
   resourceDialog.addEventListener('pointerdown', (event) => {
     backdropPress = event.target === resourceDialog;
   });
   resourceDialog.addEventListener('click', (event) => {
-    if (backdropPress && event.target === resourceDialog) resourceDialog.close();
+    if (backdropPress && event.target === resourceDialog) closeResource();
     backdropPress = false;
   });
   resourceDialog.addEventListener('close', () => {

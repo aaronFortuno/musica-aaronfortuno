@@ -7,6 +7,7 @@ const dist = new URL('dist/', root);
 const config = JSON.parse(await readFile(new URL('cataleg.json', root), 'utf8'));
 const base = baseUrl(process.env.SITE_URL || 'https://musica.aaronfortuno.com/');
 const assetVersions = new Map();
+const imageTypes = ['.png', '.webp', '.jpg', '.jpeg'];
 
 function baseUrl(value) {
   const url = https(value);
@@ -103,7 +104,7 @@ function catalogueControls(items, columns, placeholder) {
 
 function catalogue(items, { title, description, placeholder, columns, variant, order, empty }) {
   const interactive = items.length > 1;
-  const hasResources = items.some((item) => item.profile || item.analysisPdf);
+  const hasResources = items.some((item) => item.profile || item.analysisPdf || item.thumbnail);
   const hasThumbnails = items.some((item) => item.thumbnail);
   return '<section id="cataleg" class="collection ' + variant + (hasThumbnails ? ' has-thumbnails' : '') +
     '" aria-labelledby="tit-cataleg"><header class="section-top"><h1 id="tit-cataleg">' + esc(title) + '</h1>' +
@@ -131,23 +132,28 @@ function catalogueRow(item, columns, hasResources, details) {
     esc(detailId) + '" hidden>' + esc(item.titol) + '<span class="work-chevron" aria-hidden="true"></span></button>' :
     (item.url && !scoreInAccess ? anchor(item.url, item.titol, ' class="work-title"') :
       '<span class="work-title">' + esc(item.titol) + '</span>');
-  const thumbnail = item.thumbnail ? '<img class="work-thumbnail" src="' + esc(item.thumbnail) +
-    '" width="32" height="44" alt="" loading="lazy" decoding="async">' : '';
   const profile = item.profile ? anchor(item.profile, 'Mapa de calor', ' class="resource-trigger" data-preview-title="' +
     esc(item.titol) + '" aria-label="' + esc('Mapa de calor de ' + item.titol) + '"') : '';
   const previewPages = item.analysisPages?.length ?
     ' data-preview-pages="' + esc(JSON.stringify(item.analysisPages)) + '"' : '';
+  const pdfPreview = ' data-preview-type="pdf" data-preview-title="' + esc(item.titol) + '"' + previewPages;
   const analysis = item.analysisPdf ? anchor(item.analysisPdf, 'Anàlisi en PDF',
-    ' class="resource-trigger" data-preview-type="pdf" data-preview-title="' + esc(item.titol) + '"' +
-    previewPages + ' aria-label="' + esc('Anàlisi en PDF de ' + item.titol) + '"') : '';
-  const resources = analysis || profile ? '<div class="resource-links">' + analysis + profile + '</div>' : '';
+    ' class="resource-trigger"' + pdfPreview + ' aria-label="' + esc('Anàlisi en PDF de ' + item.titol) + '"') : '';
+  const thumbnail = item.thumbnail ? '<img class="work-thumbnail" src="' + esc(item.thumbnail) +
+    '" width="112" height="158" alt="' + (item.analysisPdf ? '' : esc('Mostra de ' + item.titol)) +
+    '" loading="lazy" decoding="async">' : '';
+  const thumbnailControl = thumbnail && item.analysisPdf ?
+    '<a class="resource-thumbnail" href="' + esc(item.analysisPdf) + '"' + pdfPreview +
+    ' aria-label="' + esc('Previsualitza l’anàlisi de ' + item.titol) + '">' + thumbnail + '</a>' : thumbnail;
+  const resourceLinks = analysis || profile ? '<div class="resource-links">' + analysis + profile + '</div>' : '';
+  const resources = resourceLinks || thumbnailControl ?
+    '<div class="resource-entry">' + resourceLinks + thumbnailControl + '</div>' : '';
   const cells = columns.map(([key, label]) => {
     const value = item[key] ?? '';
     const facet = key === 'formacio' ? ' data-filter-value="' + esc(catalogueFilterValue(item, key)) + '"' : '';
     const attrs = ' class="cell-' + key + '" data-field="' + key + '" data-value="' + esc(value) + '"' + facet;
     if (key === 'titol') {
-      return '<th scope="row" role="rowheader"' + attrs + '><div class="work-name">' +
-        thumbnail + title + '</div></th>';
+      return '<th scope="row" role="rowheader"' + attrs + '><div class="work-name">' + title + '</div></th>';
     }
     let display = esc(value || '—');
     if (key === 'access') {
@@ -166,7 +172,7 @@ function catalogueRow(item, columns, hasResources, details) {
   const row = '<tr role="row" id="' + esc(item.id) + '"' + genre + (details ? ' class="work-entry"' : '') + '>' +
     cells.join('') + (hasResources ? '<td role="cell" class="cell-resources">' + resources + '</td>' : '') + '</tr>';
   if (!details) return row;
-  return row + '<tr class="work-details" role="row"><td role="cell" colspan="' + columns.length + '">' +
+  return row + '<tr class="work-details" role="row"><td role="cell" colspan="' + (columns.length + Number(hasResources)) + '">' +
     '<div class="work-detail-reveal" id="' + esc(detailId) + '"><div class="work-detail-clip">' +
     '<div class="work-detail-content">' + details + '</div></div></div></td></tr>';
 }
@@ -272,7 +278,8 @@ const compositions = await Promise.all(works.map(async (work) => {
   const id = slug(work.id);
   const details = await compositionDetails(work);
   await emit('obra/' + id + '/index.html', legacyWorkPage(work));
-  return { ...work, numero: catalogueNumber(work.numero), details };
+  const thumbnail = await publicAsset(id, work.miniatura, imageTypes);
+  return { ...work, numero: catalogueNumber(work.numero), details, thumbnail };
 }));
 const compositionColumns = [['titol', 'Títol'], ['tipus', 'Tipus'], ['formacio', 'Formació'], ['any', 'Any']];
 if (numbers.length) compositionColumns.unshift(['numero', 'Núm.']);
@@ -316,12 +323,12 @@ const analysisItems = await Promise.all(analyses.map(async (work) => {
   const url = work.url ? (isReserved ? githubFolder(work.url) : https(work.url)) : null;
   const analysisPdf = await publicAsset(id, work.analisiPdf, ['.pdf']);
   const analysisPages = analysisPdf ? await Promise.all((work.previsualitzacioPdf ?? [])
-    .map((filename) => publicAsset(id, filename, ['.png', '.webp', '.jpg', '.jpeg']))) : [];
+    .map((filename) => publicAsset(id, filename, imageTypes))) : [];
   return {
     ...work, id, url, isReserved, analysisPdf, analysisPages,
     access: isReserved ? (url ? 'Reservat' : 'Reservat (pendent)') : (url || analysisPdf ? 'Obert' : 'En preparació'),
     profile: await publicAsset(id, work.perfil, ['.png']),
-    thumbnail: await publicAsset(id, work.miniatura, ['.png', '.webp', '.jpg', '.jpeg']),
+    thumbnail: await publicAsset(id, work.miniatura, imageTypes) || analysisPages[0],
   };
 }));
 await emit('analisi/index.html', page('Anàlisi', 'analisi',

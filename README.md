@@ -20,7 +20,7 @@ Per publicar el **Mapa de calor** d’una obra, afegeix el PNG aprovat a `recurs
 
 Per publicar un PDF amb les anotacions d’una anàlisi, desa el fitxer revisat a `recursos/<id>/` i afegeix-ne el nom al camp `analisiPdf`. Es pot consultar al visor, descarregar o imprimir. Per mostrar les pàgines al web, desa les imatges generades a partir d’aquest PDF a la mateixa carpeta i indica els fitxers en ordre a `previsualitzacioPdf`. El camp `url` enllaça a la fitxa de la partitura.
 
-Per mostrar una miniatura amb permís de publicació, desa una imatge lleugera de la primera pàgina a `recursos/<id>/` i afegeix-ne el nom al camp `miniatura` de l’entrada. La miniatura és pública. Formats admesos: PNG, WebP i JPEG.
+La primera imatge de `previsualitzacioPdf` es mostra com a miniatura i obre el visor d’anàlisi. Per triar una imatge concreta en una obra o una anàlisi, desa-la a `recursos/<id>/` i indica'n el nom al camp `miniatura`. Les miniatures són públiques i admeten PNG, WebP i JPEG.
 
 ## GitHub Pages
 
