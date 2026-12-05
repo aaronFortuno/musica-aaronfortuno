@@ -124,11 +124,12 @@ function catalogue(items, { title, description, placeholder, columns, variant, o
 
 function catalogueRow(item, columns, hasResources, details) {
   const detailId = 'detalls-' + item.id;
+  const scoreInAccess = item.url && (item.isReserved || item.analysisPdf);
   const title = details ?
     '<span class="work-title work-title-static">' + esc(item.titol) + '</span>' +
     '<button type="button" class="work-title work-toggle" aria-expanded="false" aria-controls="' +
     esc(detailId) + '" hidden>' + esc(item.titol) + '<span class="work-chevron" aria-hidden="true"></span></button>' :
-    (item.url && !item.analysisPdf ? anchor(item.url, item.titol, ' class="work-title"') :
+    (item.url && !scoreInAccess ? anchor(item.url, item.titol, ' class="work-title"') :
       '<span class="work-title">' + esc(item.titol) + '</span>');
   const thumbnail = item.thumbnail ? '<img class="work-thumbnail" src="' + esc(item.thumbnail) +
     '" width="32" height="44" alt="" loading="lazy" decoding="async">' : '';
@@ -151,7 +152,7 @@ function catalogueRow(item, columns, hasResources, details) {
     let display = esc(value || '—');
     if (key === 'access') {
       const accessClass = ' class="access-label' + (item.isReserved ? ' reserved' : '') + '"';
-      if (item.analysisPdf && item.url) {
+      if (scoreInAccess) {
         display = anchor(item.url, item.isReserved ? 'Partitura reservada' : 'Partitura oberta', accessClass);
       } else {
         display = '<span' + accessClass + '>' + esc(value) + '</span>';
