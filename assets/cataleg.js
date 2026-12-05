@@ -129,6 +129,7 @@ if (typeof resourceDialog?.showModal === 'function') {
   const media = resourceDialog.querySelector('[data-resource-media]');
   const download = resourceDialog.querySelector('[data-resource-download]');
   const print = resourceDialog.querySelector('[data-resource-print]');
+  const printLink = resourceDialog.querySelector('[data-resource-print-link]');
   const close = resourceDialog.querySelector('[data-resource-close]');
   let opener;
   let backdropPress = false;
@@ -143,22 +144,56 @@ if (typeof resourceDialog?.showModal === 'function') {
       const name = link.dataset.previewTitle;
       const isPdf = link.dataset.previewType === 'pdf';
       title.textContent = (isPdf ? 'Anàlisi harmònica · ' : 'Mapa de calor · ') + name;
-      const preview = document.createElement(isPdf ? 'iframe' : 'img');
-      if (isPdf) {
+      const pages = JSON.parse(link.dataset.previewPages ?? '[]');
+      let preview;
+      if (pages.length) {
+        preview = document.createElement('div');
+        preview.className = 'resource-pages';
+        preview.tabIndex = 0;
+        preview.setAttribute('role', 'region');
+        preview.setAttribute('aria-label', 'Pàgines de l’anàlisi');
+        pages.forEach((url, index) => {
+          const image = document.createElement('img');
+          image.src = url;
+          image.alt = name + ' · Pàgina ' + (index + 1);
+          preview.append(image);
+        });
+      } else if (isPdf) {
+        preview = document.createElement('iframe');
         preview.className = 'pdf-frame';
         preview.title = 'Anàlisi harmònica en PDF de ' + name;
-        print.href = link.href;
+        preview.src = link.href;
       } else {
+        preview = document.createElement('img');
+        preview.src = link.href;
         preview.alt = 'Perfil de tensions per compàs de l’obra ' + name;
-        print.removeAttribute('href');
       }
-      preview.src = link.href;
       media.replaceChildren(preview);
       download.href = link.href;
       download.textContent = isPdf ? 'Descarrega el PDF' : 'Descarrega el PNG';
-      print.hidden = !isPdf;
+      print.hidden = pages.length === 0;
+      printLink.href = link.href;
+      printLink.hidden = !isPdf || pages.length > 0;
+      if (pages.length) {
+        print.disabled = true;
+        Promise.all(Array.from(preview.children, (image) => image.decode())).then(() => {
+          if (media.contains(preview)) print.disabled = false;
+        }).catch(() => {
+          if (!media.contains(preview)) return;
+          print.hidden = true;
+          printLink.hidden = false;
+        });
+      }
       resourceDialog.showModal();
     });
+  });
+  print.addEventListener('click', () => {
+    const pages = media.querySelector('.resource-pages').cloneNode(true);
+    pages.className = 'resource-print-pages';
+    pages.removeAttribute('tabindex');
+    document.body.append(pages);
+    window.addEventListener('afterprint', () => pages.remove(), { once: true });
+    window.print();
   });
   close.addEventListener('click', () => resourceDialog.close());
   resourceDialog.addEventListener('pointerdown', (event) => {

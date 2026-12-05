@@ -218,7 +218,30 @@ html:has(.resource-dialog[open]) { overflow: hidden; }
 .resource-media { display: grid; place-items: center; min-height: min(25vw, 12rem); }
 .resource-media img { width: 100%; height: auto; max-height: 70dvh; object-fit: contain; }
 .resource-actions { display: flex; flex-wrap: wrap; gap: .4rem 1rem; margin-bottom: .65rem; font-size: .9rem; }
-.resource-media .pdf-frame { height: min(70dvh, 58rem); }
+.resource-media .pdf-frame { display: block; height: min(70dvh, 58rem); }
+.resource-print {
+  padding: 0; border: 0; background: none; color: inherit;
+  font: inherit; text-decoration: underline; cursor: pointer;
+}
+.resource-print:disabled { opacity: .6; cursor: progress; }
+.resource-pages {
+  width: 100%; max-height: 70dvh; overflow: auto; padding: .5rem;
+  display: grid; justify-items: center; gap: .75rem; background: var(--hover);
+}
+.resource-media .resource-pages img { display: block; width: min(100%, 48rem); max-height: none; }
+.resource-print-pages { display: none; }
+@media print {
+  html:has(.resource-print-pages) { overflow: visible; }
+  body:has(.resource-print-pages) { display: block; min-height: 0; background: white; }
+  body:has(.resource-print-pages) > :not(.resource-print-pages),
+  body:has(.resource-print-pages) .resource-dialog::backdrop { display: none; }
+  .resource-print-pages { display: block; }
+  .resource-print-pages img {
+    display: block; width: 100%; height: auto; max-height: 255mm;
+    margin-inline: auto; object-fit: contain; break-inside: avoid;
+  }
+  .resource-print-pages img + img { break-before: page; }
+}
 
 @media (max-width: 53rem) {
   .shell { width: calc(100% - 2rem); }

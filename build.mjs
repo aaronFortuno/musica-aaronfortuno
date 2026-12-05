@@ -134,9 +134,11 @@ function catalogueRow(item, columns, hasResources, details) {
     '" width="32" height="44" alt="" loading="lazy" decoding="async">' : '';
   const profile = item.profile ? anchor(item.profile, 'Mapa de calor', ' class="resource-trigger" data-preview-title="' +
     esc(item.titol) + '" aria-label="' + esc('Mapa de calor de ' + item.titol) + '"') : '';
+  const previewPages = item.analysisPages?.length ?
+    ' data-preview-pages="' + esc(JSON.stringify(item.analysisPages)) + '"' : '';
   const analysis = item.analysisPdf ? anchor(item.analysisPdf, 'Anàlisi en PDF',
-    ' class="resource-trigger" data-preview-type="pdf" data-preview-title="' + esc(item.titol) +
-    '" aria-label="' + esc('Anàlisi en PDF de ' + item.titol) + '"') : '';
+    ' class="resource-trigger" data-preview-type="pdf" data-preview-title="' + esc(item.titol) + '"' +
+    previewPages + ' aria-label="' + esc('Anàlisi en PDF de ' + item.titol) + '"') : '';
   const resources = analysis || profile ? '<div class="resource-links">' + analysis + profile + '</div>' : '';
   const cells = columns.map(([key, label]) => {
     const value = item[key] ?? '';
@@ -173,7 +175,8 @@ function resourceDialog() {
     '<header class="resource-header"><h2 id="resource-title"></h2>' +
     '<button type="button" class="resource-close" data-resource-close autofocus>Tanca</button></header>' +
     '<div class="resource-actions"><a data-resource-download download></a>' +
-    '<a data-resource-print target="_blank" rel="noopener" hidden>Obre el PDF per imprimir</a></div>' +
+    '<button type="button" class="resource-print" data-resource-print hidden>Imprimeix</button>' +
+    '<a data-resource-print-link target="_blank" rel="noopener" hidden>Obre el PDF per imprimir</a></div>' +
     '<div class="resource-media" data-resource-media></div>' +
     '</div></dialog>';
 }
@@ -311,8 +314,10 @@ const analysisItems = await Promise.all(analyses.map(async (work) => {
   const isReserved = work.acces === 'reservat';
   const url = work.url ? (isReserved ? githubFolder(work.url) : https(work.url)) : null;
   const analysisPdf = await publicAsset(id, work.analisiPdf, ['.pdf']);
+  const analysisPages = analysisPdf ? await Promise.all((work.previsualitzacioPdf ?? [])
+    .map((filename) => publicAsset(id, filename, ['.png', '.webp', '.jpg', '.jpeg']))) : [];
   return {
-    ...work, id, url, isReserved, analysisPdf,
+    ...work, id, url, isReserved, analysisPdf, analysisPages,
     access: isReserved ? (url ? 'Reservat' : 'Reservat (pendent)') : (url || analysisPdf ? 'Obert' : 'En preparació'),
     profile: await publicAsset(id, work.perfil, ['.png']),
     thumbnail: await publicAsset(id, work.miniatura, ['.png', '.webp', '.jpg', '.jpeg']),

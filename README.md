@@ -18,7 +18,7 @@ Les entrades d’anàlisi amb accés reservat inclouen el títol, el compositor 
 
 Per publicar el **Mapa de calor** d’una obra, afegeix el PNG aprovat a `recursos/<id>/perfil.png` i el camp `"perfil": "perfil.png"` a l’entrada corresponent de `cataleg.json`. La imatge s’obre en una finestra modal des de la fila del catàleg i es pot descarregar. El camp és independent de l’accés a la partitura.
 
-Per publicar un PDF amb les anotacions d’una anàlisi, desa el fitxer revisat a `recursos/<id>/` i afegeix-ne el nom al camp `analisiPdf`. Es pot consultar al visor, descarregar o obrir per imprimir. El camp `url` continua enllaçant a la fitxa de la partitura.
+Per publicar un PDF amb les anotacions d’una anàlisi, desa el fitxer revisat a `recursos/<id>/` i afegeix-ne el nom al camp `analisiPdf`. Es pot consultar al visor, descarregar o imprimir. Per mostrar les pàgines al web, desa les imatges generades a partir d’aquest PDF a la mateixa carpeta i indica els fitxers en ordre a `previsualitzacioPdf`. El camp `url` enllaça a la fitxa de la partitura.
 
 Per mostrar una miniatura amb permís de publicació, desa una imatge lleugera de la primera pàgina a `recursos/<id>/` i afegeix-ne el nom al camp `miniatura` de l’entrada. La miniatura és pública. Formats admesos: PNG, WebP i JPEG.
 

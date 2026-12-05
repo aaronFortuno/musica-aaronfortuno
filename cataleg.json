@@ -81,6 +81,7 @@
       "acces": "reservat",
       "perfil": "perfil.png",
       "analisiPdf": "analisi-harmonica-ave-maris-stella.pdf",
+      "previsualitzacioPdf": ["pagina-1.png", "pagina-2.png", "pagina-3.png"],
       "url": "https://github.com/aaronFortuno/musica-aaronfortuno-reservades/tree/main/ave-maris-stella-josep-olle",
       "tipus": "Coral",
       "formacio": "SATB div. a cappella",
