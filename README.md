@@ -18,10 +18,12 @@ Les entrades d’anàlisi amb accés reservat inclouen el títol, el compositor 
 
 Per publicar el **Mapa de calor** d’una obra, afegeix el PNG aprovat a `recursos/<id>/perfil.png` i el camp `"perfil": "perfil.png"` a l’entrada corresponent de `cataleg.json`. La imatge s’obre en una finestra modal des de la fila del catàleg i es pot descarregar. El camp és independent de l’accés a la partitura.
 
+Per publicar un PDF amb les anotacions d’una anàlisi, desa el fitxer revisat a `recursos/<id>/` i afegeix-ne el nom al camp `analisiPdf`. Es pot consultar al visor, descarregar o obrir per imprimir. El camp `url` continua enllaçant a la fitxa de la partitura.
+
 Per mostrar una miniatura amb permís de publicació, desa una imatge lleugera de la primera pàgina a `recursos/<id>/` i afegeix-ne el nom al camp `miniatura` de l’entrada. La miniatura és pública. Formats admesos: PNG, WebP i JPEG.
 
 ## GitHub Pages
 
 A **Settings → Pages**, selecciona **GitHub Actions**. Afegeix `musica.aaronfortuno.com` a **Custom domain** abans de desar el CNAME `musica.aaronfortuno.com. → aaronfortuno.github.io.` al DNS. Quan es validi el certificat, activa **Enforce HTTPS**.
 
-Puja el PDF i el MuseScore al repositori privat. Comprova l’accés a l’arxiu amb un fitxer fictici en una finestra d’incògnit i amb una sessió autoritzada. Quan la carpeta de l’obra estigui disponible i verificada, posa el seu enllaç al camp `url` de l’entrada corresponent. GitHub Actions actualitza el catàleg.
+Puja la partitura completa i el fitxer de MuseScore al repositori privat quan l’accés sigui reservat. Comprova l’accés a l’arxiu amb un fitxer fictici en una finestra d’incògnit i amb una sessió autoritzada. Quan la carpeta de l’obra estigui disponible i verificada, posa el seu enllaç al camp `url` de l’entrada corresponent. GitHub Actions actualitza el catàleg.

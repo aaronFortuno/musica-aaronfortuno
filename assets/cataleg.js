@@ -122,43 +122,55 @@ if (workToggles?.length) {
   window.addEventListener('hashchange', openLinkedWork);
 }
 
-const profileDialog = document.querySelector('#profile-dialog');
+const resourceDialog = document.querySelector('#resource-dialog');
 
-if (typeof profileDialog?.showModal === 'function') {
-  const title = profileDialog.querySelector('#profile-title');
-  const media = profileDialog.querySelector('[data-profile-media]');
-  const download = profileDialog.querySelector('[data-profile-download]');
-  const close = profileDialog.querySelector('[data-profile-close]');
+if (typeof resourceDialog?.showModal === 'function') {
+  const title = resourceDialog.querySelector('#resource-title');
+  const media = resourceDialog.querySelector('[data-resource-media]');
+  const download = resourceDialog.querySelector('[data-resource-download]');
+  const print = resourceDialog.querySelector('[data-resource-print]');
+  const close = resourceDialog.querySelector('[data-resource-close]');
   let opener;
   let backdropPress = false;
 
-  document.querySelectorAll('[data-profile-title]').forEach((link) => {
+  document.querySelectorAll('[data-preview-title]').forEach((link) => {
     link.setAttribute('aria-haspopup', 'dialog');
-    link.setAttribute('aria-controls', profileDialog.id);
+    link.setAttribute('aria-controls', resourceDialog.id);
     link.addEventListener('click', (event) => {
       if (event.defaultPrevented || event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
       event.preventDefault();
       opener = link;
-      const name = link.dataset.profileTitle;
-      title.textContent = 'Mapa de calor · ' + name;
-      const image = document.createElement('img');
-      image.src = link.href;
-      image.alt = 'Perfil de tensions per compàs de l’obra ' + name;
-      media.replaceChildren(image);
+      const name = link.dataset.previewTitle;
+      const isPdf = link.dataset.previewType === 'pdf';
+      title.textContent = (isPdf ? 'Anàlisi harmònica · ' : 'Mapa de calor · ') + name;
+      const preview = document.createElement(isPdf ? 'iframe' : 'img');
+      if (isPdf) {
+        preview.className = 'pdf-frame';
+        preview.title = 'Anàlisi harmònica en PDF de ' + name;
+        print.href = link.href;
+      } else {
+        preview.alt = 'Perfil de tensions per compàs de l’obra ' + name;
+        print.removeAttribute('href');
+      }
+      preview.src = link.href;
+      media.replaceChildren(preview);
       download.href = link.href;
-      profileDialog.showModal();
+      download.textContent = isPdf ? 'Descarrega el PDF' : 'Descarrega el PNG';
+      print.hidden = !isPdf;
+      resourceDialog.showModal();
     });
   });
-  close.addEventListener('click', () => profileDialog.close());
-  profileDialog.addEventListener('pointerdown', (event) => {
-    backdropPress = event.target === profileDialog;
+  close.addEventListener('click', () => resourceDialog.close());
+  resourceDialog.addEventListener('pointerdown', (event) => {
+    backdropPress = event.target === resourceDialog;
   });
-  profileDialog.addEventListener('click', (event) => {
-    if (backdropPress && event.target === profileDialog) profileDialog.close();
+  resourceDialog.addEventListener('click', (event) => {
+    if (backdropPress && event.target === resourceDialog) resourceDialog.close();
     backdropPress = false;
   });
-  profileDialog.addEventListener('close', () => {
+  resourceDialog.addEventListener('close', () => {
     backdropPress = false;
+    media.replaceChildren();
     opener?.focus({ preventScroll: true });
     opener = undefined;
   });

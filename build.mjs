@@ -103,7 +103,7 @@ function catalogueControls(items, columns, placeholder) {
 
 function catalogue(items, { title, description, placeholder, columns, variant, order, empty }) {
   const interactive = items.length > 1;
-  const hasProfiles = items.some((item) => item.profile);
+  const hasResources = items.some((item) => item.profile || item.analysisPdf);
   const hasThumbnails = items.some((item) => item.thumbnail);
   return '<section id="cataleg" class="collection ' + variant + (hasThumbnails ? ' has-thumbnails' : '') +
     '" aria-labelledby="tit-cataleg"><header class="section-top"><h1 id="tit-cataleg">' + esc(title) + '</h1>' +
@@ -115,25 +115,29 @@ function catalogue(items, { title, description, placeholder, columns, variant, o
         '<span class="column-label">' + label + '</span>' +
         (interactive ? '<button class="sort-column" type="button" data-sort="' + key + '" hidden>' +
           label + '<span class="sort-icon" aria-hidden="true">↕</span></button>' : '') + '</th>'
-      ).join('') + (hasProfiles ? '<th scope="col" role="columnheader">Recurs</th>' : '') +
+      ).join('') + (hasResources ? '<th scope="col" role="columnheader">Recursos</th>' : '') +
       '</tr></thead><tbody id="obres" role="rowgroup">' +
-      items.map((item) => catalogueRow(item, columns, hasProfiles, variant === 'compositions' ? item.details : '')).join('') + '</tbody></table>' +
+      items.map((item) => catalogueRow(item, columns, hasResources, variant === 'compositions' ? item.details : '')).join('') + '</tbody></table>' +
       '<p class="catalogue-results" id="resultats" role="status"></p>' :
       '<p class="empty">' + esc(empty) + '</p>') + '</section>';
 }
 
-function catalogueRow(item, columns, hasProfiles, details) {
+function catalogueRow(item, columns, hasResources, details) {
   const detailId = 'detalls-' + item.id;
   const title = details ?
     '<span class="work-title work-title-static">' + esc(item.titol) + '</span>' +
     '<button type="button" class="work-title work-toggle" aria-expanded="false" aria-controls="' +
     esc(detailId) + '" hidden>' + esc(item.titol) + '<span class="work-chevron" aria-hidden="true"></span></button>' :
-    (item.url ? anchor(item.url, item.titol, ' class="work-title"') :
+    (item.url && !item.analysisPdf ? anchor(item.url, item.titol, ' class="work-title"') :
       '<span class="work-title">' + esc(item.titol) + '</span>');
   const thumbnail = item.thumbnail ? '<img class="work-thumbnail" src="' + esc(item.thumbnail) +
     '" width="32" height="44" alt="" loading="lazy" decoding="async">' : '';
-  const profile = item.profile ? anchor(item.profile, 'Mapa de calor', ' class="profile-trigger" data-profile-title="' +
+  const profile = item.profile ? anchor(item.profile, 'Mapa de calor', ' class="resource-trigger" data-preview-title="' +
     esc(item.titol) + '" aria-label="' + esc('Mapa de calor de ' + item.titol) + '"') : '';
+  const analysis = item.analysisPdf ? anchor(item.analysisPdf, 'Anàlisi en PDF',
+    ' class="resource-trigger" data-preview-type="pdf" data-preview-title="' + esc(item.titol) +
+    '" aria-label="' + esc('Anàlisi en PDF de ' + item.titol) + '"') : '';
+  const resources = analysis || profile ? '<div class="resource-links">' + analysis + profile + '</div>' : '';
   const cells = columns.map(([key, label]) => {
     const value = item[key] ?? '';
     const facet = key === 'formacio' ? ' data-filter-value="' + esc(catalogueFilterValue(item, key)) + '"' : '';
@@ -142,27 +146,35 @@ function catalogueRow(item, columns, hasProfiles, details) {
       return '<th scope="row" role="rowheader"' + attrs + '><div class="work-name">' +
         thumbnail + title + '</div></th>';
     }
-    const display = key === 'access' ? '<span class="access-label' + (item.isReserved ? ' reserved' : '') + '">' +
-      esc(value) + '</span>' : esc(value || '—');
+    let display = esc(value || '—');
+    if (key === 'access') {
+      const accessClass = ' class="access-label' + (item.isReserved ? ' reserved' : '') + '"';
+      if (item.analysisPdf && item.url) {
+        display = anchor(item.url, item.isReserved ? 'Partitura reservada' : 'Partitura oberta', accessClass);
+      } else {
+        display = '<span' + accessClass + '>' + esc(value) + '</span>';
+      }
+    }
     const period = key === 'epoca' ? periodOrder.indexOf(value) : -1;
     return '<td role="cell"' + attrs + (period >= 0 ? ' data-rank="' + period + '"' : '') +
       '><span class="cell-label">' + label + '</span>' + display + '</td>';
   });
   const genre = item.genere ? ' data-search="' + esc(item.genere) + '"' : '';
   const row = '<tr role="row" id="' + esc(item.id) + '"' + genre + (details ? ' class="work-entry"' : '') + '>' +
-    cells.join('') + (hasProfiles ? '<td role="cell" class="cell-profile">' + profile + '</td>' : '') + '</tr>';
+    cells.join('') + (hasResources ? '<td role="cell" class="cell-resources">' + resources + '</td>' : '') + '</tr>';
   if (!details) return row;
   return row + '<tr class="work-details" role="row"><td role="cell" colspan="' + columns.length + '">' +
     '<div class="work-detail-reveal" id="' + esc(detailId) + '"><div class="work-detail-clip">' +
     '<div class="work-detail-content">' + details + '</div></div></div></td></tr>';
 }
 
-function profileDialog() {
-  return '<dialog id="profile-dialog" class="profile-dialog" aria-labelledby="profile-title"><div class="profile-content">' +
-    '<header class="profile-header"><h2 id="profile-title">Mapa de calor</h2>' +
-    '<button type="button" class="profile-close" data-profile-close autofocus>Tanca</button></header>' +
-    '<div class="profile-media" data-profile-media></div>' +
-    '<a class="profile-download" data-profile-download download>Descarrega el PNG</a>' +
+function resourceDialog() {
+  return '<dialog id="resource-dialog" class="resource-dialog" aria-labelledby="resource-title"><div class="resource-content">' +
+    '<header class="resource-header"><h2 id="resource-title"></h2>' +
+    '<button type="button" class="resource-close" data-resource-close autofocus>Tanca</button></header>' +
+    '<div class="resource-actions"><a data-resource-download download></a>' +
+    '<a data-resource-print target="_blank" rel="noopener" hidden>Obre el PDF per imprimir</a></div>' +
+    '<div class="resource-media" data-resource-media></div>' +
     '</div></dialog>';
 }
 
@@ -298,9 +310,10 @@ const analysisItems = await Promise.all(analyses.map(async (work) => {
   if (!['obert', 'reservat'].includes(work.acces)) throw new Error('Accés no vàlid a ' + id);
   const isReserved = work.acces === 'reservat';
   const url = work.url ? (isReserved ? githubFolder(work.url) : https(work.url)) : null;
+  const analysisPdf = await publicAsset(id, work.analisiPdf, ['.pdf']);
   return {
-    ...work, id, url, isReserved,
-    access: isReserved ? (url ? 'Reservat' : 'Reservat (pendent)') : (url ? 'Obert' : 'En preparació'),
+    ...work, id, url, isReserved, analysisPdf,
+    access: isReserved ? (url ? 'Reservat' : 'Reservat (pendent)') : (url || analysisPdf ? 'Obert' : 'En preparació'),
     profile: await publicAsset(id, work.perfil, ['.png']),
     thumbnail: await publicAsset(id, work.miniatura, ['.png', '.webp', '.jpg', '.jpeg']),
   };
@@ -308,7 +321,7 @@ const analysisItems = await Promise.all(analyses.map(async (work) => {
 await emit('analisi/index.html', page('Anàlisi', 'analisi',
   catalogue(analysisItems, {
     title: 'Anàlisi',
-    description: 'Aquí recullo les obres que he analitzat i comparteixo els materials de consulta que puc fer públics, com ara els mapes de calor de les tensions. Les fitxes reservades s’obren a GitHub i requereixen identificació.',
+    description: 'Aquí recullo les obres que he analitzat i comparteixo els materials de consulta que puc fer públics, com ara els mapes de calor de les tensions i les anotacions d’anàlisi. Les partitures reservades s’obren a GitHub i requereixen identificació.',
     placeholder: 'Títol, autor, tipus, formació o època',
     columns: [
       ['titol', 'Títol'], ['compositor', 'Autor'], ['tipus', 'Tipus'], ['formacio', 'Formació'],
@@ -317,6 +330,6 @@ await emit('analisi/index.html', page('Anàlisi', 'analisi',
     variant: 'analyses',
     order: 'compositor:ascending',
     empty: 'Les obres estudiades apareixeran aquí.',
-  }) + (analysisItems.some((work) => work.profile) ? profileDialog() : ''), 'analisi/'));
+  }) + (analysisItems.some((work) => work.profile || work.analysisPdf) ? resourceDialog() : ''), 'analisi/'));
 await emit('.nojekyll', '');
 console.log('Portal · ' + works.length + ' composicions · ' + analyses.length + ' entrades d’anàlisi');
