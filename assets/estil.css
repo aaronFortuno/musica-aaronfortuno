@@ -414,3 +414,5 @@ body:has(.player:not([hidden])) { padding-bottom:7rem }
   .incipits { gap:.3rem; margin-top:.75rem }
   .incipits .listen { padding-inline:.47rem; font-size:.8rem; gap:.24rem }
 }
+
+.compositions .works .cell-tipus { overflow-wrap:normal }

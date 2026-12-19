@@ -136,7 +136,7 @@ function movementClips(item) {
     item.movements.map(m => '<div class="movement">' +
       '<a href="' + esc(m.thumbnail) + '" data-preview-title="' + esc(m.titol) + '" data-preview-type="score">' +
       '<img class="work-thumbnail" loading="lazy" src="' + esc(m.thumbnail) +
-      '" alt="Amplia l’inici de ' + esc(m.name) + '"></a>' +
+      '" alt="Amplia la partitura · ' + esc(m.name) + '"></a>' +
       listen(m, esc(m.name)) + '</div>').join('') + '</div>';
 }
 
