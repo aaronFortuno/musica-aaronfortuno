@@ -37,3 +37,9 @@ Cada obra pot tenir un `audio` de mostra i una `miniatura` del primer sistema. P
 ## Mapes interactius
 
 `tensions` recull per compàs les aparicions de segones, quartes, sisenes i setenes, en aquest ordre, llegides dels perfils publicats. Si es canvia un perfil, cal revisar també aquests valors. `inicisPagina` indica el primer compàs de cada imatge d’anotacions. L’àudio que selecciona el visitant es reprodueix localment. La posició es calcula per interpolació entre els punts marcats i es descarta quan es tanca el visor.
+
+## Escolta visual
+
+El botó Visualitza obre el visor amb el mateix àudio de la mostra. Cada obra o moviment requereix `notes` amb els temps relatius al tall i només les notes del fragment públic. Defineix els noms a `veus` de l’obra, en l’ordre dels índexs de cada part, començant pel zero. En canviar la maqueta, revisa els temps, especialment l’inici i les pauses amb calderó.
+
+Melodies comparteix l’eix d’altura. Veus separa les parts en franges, cadascuna amb la seva escala. Acords agrupa les notes per classe d’altura en ordre cromàtic, sense distingir octaves ni grafies enharmòniques. La selecció d’una veu és visual i preserva la mescla d’àudio. Esc minimitza el visor.

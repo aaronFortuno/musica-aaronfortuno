@@ -416,3 +416,65 @@ body:has(.player:not([hidden])) { padding-bottom:7rem }
 }
 
 .compositions .works .cell-tipus { overflow-wrap:normal }
+
+/* Expanded listening view */
+.player .expand-score {
+  display:flex; align-items:center; justify-content:center; gap:.45rem; width:auto;
+  padding:0 .8rem; border:1px solid #ffffff52; border-radius:2rem; font-size:.86rem;
+}
+.player .expand-score:hover { background:#ffffff19 }
+.player strong { line-height:1.2; display:block }
+html:has(.score-viewer[open]) { overflow:hidden }
+.score-viewer {
+  position:fixed; inset:0; width:100%; height:100dvh; max-width:none; max-height:none;
+  padding:0; border:0; margin:0; background:#102621; color:#f8f6f0;
+}
+.score-viewer::backdrop { background:#102621 }
+.stage {
+  display:grid; height:100%; min-height:0;
+  grid-template-rows:auto minmax(0,1fr) auto auto;
+  background:radial-gradient(ellipse at 50% 45%,#1d3c34,transparent 74%);
+}
+.stage header, .parts { display:flex; gap:1rem; align-items:center }
+.stage header { justify-content:space-between; padding:clamp(.85rem,3vw,2.4rem) 4vw 1rem }
+.stage header small { color:#b0c7bf; letter-spacing:.15em; font-size:.7rem; text-transform:uppercase }
+.stage h2 { font-size:clamp(1.35rem,3vw,2.35rem); margin:.28rem 0 0 }
+.stage > canvas { width:92%; height:100%; display:block; justify-self:center; min-height:0 }
+.stage :where(header, .parts) button { cursor:pointer; color:inherit; border:0; background:transparent; font:inherit; border-radius:2rem }
+.stage button:focus-visible { outline:2px solid #f6d375; outline-offset:3px }
+.modes { display:flex; padding:.2rem; border-radius:2rem; border:1px solid #ffffff38; margin-left:auto }
+.modes button, .parts button { padding:.52rem .9rem; font-size:.88rem; line-height:1.35 }
+.modes button:hover, .parts button:hover, .stage .collapse:hover { background:#ffffff15 }
+.modes [aria-pressed=true], .modes [aria-pressed=true]:hover { color:#112822; background:#f8f6f0 }
+.stage .collapse { width:2.6rem; height:2.6rem; font-size:1.5rem; border:1px solid #ffffff50; flex:none }
+.parts { justify-content:center; flex-wrap:wrap; gap:.5rem; padding:1.3rem 3vw }
+.parts button { display:flex; align-items:center; gap:.48rem; border:1px solid transparent }
+.parts button:not(:first-child)::before { content:""; width:.65rem; height:.65rem; border-radius:50%; background:var(--tone) }
+.parts [aria-pressed=true] { border-color:var(--tone); color:var(--tone) }
+.transport .player { position:static; background:#0b1c19; border-top:1px solid #ffffff24 }
+@media (max-width:53rem) {
+  .player .expand-score span { display:none }
+  .player .expand-score { width:2.6rem; padding:0; flex:none }
+  .stage header { display:grid; grid-template-columns:1fr auto; gap:.65rem }
+  .stage .collapse { grid-column:2; grid-row:1 }
+  .modes { grid-column:1 / -1; margin-inline:auto }
+  .parts { gap:.15rem; padding:.65rem .25rem }
+  .parts button { padding:.52rem .55rem; font-size:.82rem }
+}
+@media (max-width:40rem) {
+  .player:has(.expand-score:not([hidden])) .shell { grid-template-columns:auto minmax(0,1fr) auto auto }
+  .player:has(.expand-score:not([hidden])) button:last-child { grid-column:4 }
+  .player .expand-score { grid-column:3; grid-row:1 }
+  .player:has(.expand-score:not([hidden])) output { grid-column:3 / 5; justify-self:end }
+  .player strong { font-size:.9rem }
+  .player small { font-size:.75rem }
+  .modes button { padding:.5rem .85rem }
+}
+@media (max-height:500px) {
+  .stage header { display:flex; padding:.3rem 2vw; gap:.5rem }
+  .stage header small, .transport .player small { display:none }
+  .stage h2 { font-size:1.1rem; margin:0 }
+  .parts { padding:.25rem; gap:.15rem }
+  .modes button,.parts button { padding:.32rem .55rem; font-size:.78rem }
+  .transport .player { padding-block:.3rem }
+}

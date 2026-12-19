@@ -61,6 +61,7 @@ function page(title, section, body, path = '') {
     '<link rel="icon" href="' + assetHref('monograma.svg') + '" type="image/svg+xml">' +
     '<link rel="stylesheet" href="' + assetHref('estil.css') + '">' +
     (isCatalogue ? '<script src="' + assetHref('cataleg.js') + '" defer></script>' : '') +
+    (section !== 'analisi' ? '<script defer src="' + assetHref('visor.js') + '"></script>' : '') +
     (section !== 'analisi' ? '<script defer src="' + assetHref('escolta.js') + '"></script>' : '') +
     '<script async defer src="https://maquestria.tail72bc84.ts.net:8443/script.js" ' +
     'data-website-id="7a4ca5df-d6f2-493e-a310-3a91a1d9fa2c" data-domains="musica.aaronfortuno.com" ' +
@@ -130,6 +131,7 @@ function catalogue(items, { title, description, placeholder, columns, variant, o
 function listen(item, label = 'Escolta') {
   if (!item.track) return '';
   return '<a class="listen" href="' + esc(item.track) + '" data-name="' + esc(item.titol) +
+    '" data-notes="' + esc(JSON.stringify(item.notes || [])) + '" data-parts="' + esc(JSON.stringify(item.veus || [])) +
     '" data-wave="' + esc(JSON.stringify(item.ona || [])) + '" data-credit="' + esc(item.maqueta || '') +
     '" aria-label="' + esc('Escolta · ' + item.titol) + '">' + label + '</a>';
 }
@@ -252,7 +254,7 @@ if (new Set(works.map((work) => slug(work.id))).size !== works.length) {
 
 await rm(dist, { recursive: true, force: true });
 await mkdir(new URL('assets/', dist), { recursive: true });
-for (const name of ['estil.css', 'cataleg.js', 'escolta.js', 'monograma.svg']) {
+for (const name of ['estil.css', 'cataleg.js', 'escolta.js', 'visor.js', 'monograma.svg']) {
   const content = await readFile(new URL('assets/' + name, root));
   assetVersions.set(name, createHash('sha256').update(content).digest('hex').slice(0, 12));
   await emit('assets/' + name, content);
@@ -303,7 +305,7 @@ const compositions = await Promise.all(works.map(async (work) => {
   const id = slug(work.id);
   const track = await publicAsset(id, work.audio, ['.mp3', '.m4a', '.ogg', '.wav', '.opus']);
   const movements = await Promise.all((work.moviments || []).map(async m => ({
-    ...m, name: m.titol, titol: work.titol + ' · ' + m.titol, maqueta: work.maqueta,
+    ...m, veus: work.veus, name: m.titol, titol: work.titol + ' · ' + m.titol, maqueta: work.maqueta,
     track: await publicAsset(id, m.audio, ['.mp3']),
     thumbnail: await publicAsset(id, m.miniatura, imageTypes)
   })));
@@ -345,8 +347,7 @@ const highlight = featured ? '<aside class="feature" aria-label="Obra destacada"
   '">Colorismes</a></h2><p>Premi de Composició Musical Paquita Madriguera · 2026</p>' +
   '<div class="incipits" aria-label="Inicis dels moviments">' +
   featured.movements.map(m => listen(m, esc(m.name))).join('') + '</div></div>' +
-  '<canvas id="voices" data-notes="' + esc(JSON.stringify(featured.movements.map(m => m.notes))) +
-  '" aria-label="Colorismes · Flauta, oboè, fagot i piano"></canvas></aside>' : '';
+  '<canvas id="voices" aria-label="Colorismes · Flauta, oboè, fagot i piano"></canvas></aside>' : '';
 const biography = page('Biografia', 'biografia',
   highlight + '<header class="section-top"><h1>Biografia</h1></header><article class="biography">' +
   biographyCa + biographyEn + '</article>');

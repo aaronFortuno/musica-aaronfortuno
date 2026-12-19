@@ -7,13 +7,16 @@ bar.setAttribute('aria-label', 'Reproductor');
 bar.innerHTML = '<div class="shell"><button class="switch" aria-label="Pausa">Ⅱ</button>' +
   '<div><strong></strong><small></small></div><div class="wave"><canvas></canvas>' +
   '<input type="range" min="0" max="1000" value="0" aria-label="Posició de reproducció"></div>' +
-  '<output></output><button aria-label="Tanca el reproductor">×</button></div>';
+  '<output></output><button class="expand-score" aria-label="Amplia la visualització" title="Visualització musical" hidden>' +
+  '<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" aria-hidden="true">' +
+  '<path d="M3 9v6m4-10v14m5-17v20m5-15v10m4-8v6"/></svg><span>Visualitza</span></button><button aria-label="Tanca el reproductor">×</button></div>';
 document.body.append(bar);
 const toggle = bar.querySelector('.switch');
 const seek = bar.querySelector('input');
 const wave = bar.querySelector('canvas');
 const voices = document.querySelector('#voices');
-const scores = JSON.parse(voices?.dataset.notes || '[]');
+const scores = links.map(link => JSON.parse(link.dataset.notes));
+const viewer = createScoreViewer(bar, audio, links, scores);
 const reduced = matchMedia('(prefers-reduced-motion: reduce)');
 let current, peaks = [], frame, angle = 0, targetAngle = 0, previousTime = 0;
 const smooth = value => {
@@ -37,11 +40,11 @@ function tick(now) {
 }
 
 function animate() {
-  if (!frame && !reduced.matches && !document.hidden) frame = requestAnimationFrame(tick);
+  if (!viewer.open && !frame && !reduced.matches && !document.hidden) frame = requestAnimationFrame(tick);
 }
 
 function drawScore() {
-  if (!voices) return;
+  if (!voices || viewer.open) return;
   const g = voices.getContext('2d');
   const w = voices.width, h = voices.height;
   g.clearRect(0,0,w,h);
@@ -139,9 +142,10 @@ for (const link of links) {
   link.addEventListener('click', event => {
     event.preventDefault();
     if (current === link && !audio.paused) return audio.pause();
-    if (current !== link) {
+    if (current !== link || bar.hidden) {
       current = link;
       audio.src = link.href;
+      viewer.select(link);
       peaks = JSON.parse(link.dataset.wave);
       bar.querySelector('strong').textContent = link.dataset.name;
       bar.querySelector('small').textContent = link.dataset.credit;
@@ -152,6 +156,7 @@ for (const link of links) {
 }
 toggle.onclick = () => audio.paused ? play() : audio.pause();
 bar.querySelector('button:last-child').onclick = () => {
+  viewer.close();
   audio.pause();
   audio.currentTime = 0;
   bar.hidden = true;
@@ -173,6 +178,7 @@ audio.ontimeupdate = update;
 audio.onplay = audio.onpause = audio.onended = state;
 new ResizeObserver(update).observe(wave.parentElement);
 if (voices) {
+  viewer.addEventListener('close', () => { drawScore(); animate(); });
   new ResizeObserver(() => {
     voices.width = voices.clientWidth * 2;
     voices.height = voices.clientHeight * 2;
