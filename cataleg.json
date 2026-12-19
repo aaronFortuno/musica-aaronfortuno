@@ -145,7 +145,24 @@
             [3,19.814,0.429,64],
             [3,18.957,3.429,21],
             [3,18.957,3.429,33]
-          ]
+          ],
+          "partitura": [
+            {
+              "fitxer": "atzabeja-1.webp",
+              "ample": 1722,
+              "alt": 1074,
+              "barres": [8.014,19.47,39.157,59.275,79.443,99.303],
+              "inicis": [0,1.814,5.243,8.671,12.1]
+            },
+            {
+              "fitxer": "atzabeja-2.webp",
+              "ample": 596,
+              "alt": 1008,
+              "barres": [18.136,79.597,99.748],
+              "inicis": [15.529,18.957]
+            }
+          ],
+          "primerCompas": 0
         },
         {
           "titol": "Cinabri",
@@ -502,7 +519,38 @@
             [3,19.535,0.231,44],
             [3,19.765,0.231,47],
             [3,19.996,0.231,52]
-          ]
+          ],
+          "partitura": [
+            {
+              "fitxer": "cinabri-1.webp",
+              "ample": 1722,
+              "alt": 780,
+              "barres": [8.014,26.787,38.369,49.958,61.54,74.523,86.105,99.303],
+              "inicis": [0,1.073,1.996,2.919,3.842,4.765,5.688]
+            },
+            {
+              "fitxer": "cinabri-2.webp",
+              "ample": 1722,
+              "alt": 732,
+              "barres": [6.272,23.129,36.627,50.087,63.547,75.394,87.979,99.303],
+              "inicis": [6.612,7.535,8.458,9.381,10.304,11.227,12.15]
+            },
+            {
+              "fitxer": "cinabri-3.webp",
+              "ample": 1722,
+              "alt": 750,
+              "barres": [6.272,24.78,36.672,50.348,62.237,74.084,87.847,99.303],
+              "inicis": [13.073,13.996,14.919,15.842,16.765,17.688,18.612]
+            },
+            {
+              "fitxer": "cinabri-4.webp",
+              "ample": 317,
+              "alt": 744,
+              "barres": [34.123,99.526],
+              "inicis": [19.535]
+            }
+          ],
+          "primerCompas": 1
         },
         {
           "titol": "Glauc",
@@ -592,7 +640,24 @@
             [3,17.864,0.286,64],
             [3,19.579,0.286,64],
             [3,19.864,0.286,59]
-          ]
+          ],
+          "partitura": [
+            {
+              "fitxer": "glauc-1.webp",
+              "ample": 1722,
+              "alt": 798,
+              "barres": [8.014,35.324,56.314,77.742,99.303],
+              "inicis": [0,3.007,5.864,8.721]
+            },
+            {
+              "fitxer": "glauc-2.webp",
+              "ample": 1327,
+              "alt": 756,
+              "barres": [8.14,42.848,71.053,99.887],
+              "inicis": [11.579,14.436,17.293]
+            }
+          ],
+          "primerCompas": 1
         }
       ],
       "veus": [
@@ -695,7 +760,31 @@
         [3,32.5,1.2,38],
         [3,33.7,2.4,43],
         [3,38.5,3.5,43]
-      ]
+      ],
+      "partitura": [
+        {
+          "fitxer": "senzillesa-1.webp",
+          "ample": 1639,
+          "alt": 870,
+          "barres": [13.181,39.133,54.738,69.475,85.633,99.268],
+          "inicis": [0,3.7,7.3,10.9,14.5]
+        },
+        {
+          "fitxer": "senzillesa-2.webp",
+          "ample": 1682,
+          "alt": 948,
+          "barres": [7.85,29.17,44.111,57.806,70.473,87.065,99.286],
+          "inicis": [16.9,20.5,24.1,27.7,30.1,33.7]
+        },
+        {
+          "fitxer": "senzillesa-3.webp",
+          "ample": 389,
+          "alt": 1044,
+          "barres": [24.665,99.615],
+          "inicis": [38.5]
+        }
+      ],
+      "primerCompas": 1
     },
     {
       "id": "unus-panis",
@@ -877,7 +966,31 @@
         [4,39.71,2.29,59],
         [4,40.91,1.09,31],
         [4,40.91,1.09,41]
-      ]
+      ],
+      "partitura": [
+        {
+          "fitxer": "unus-1.webp",
+          "ample": 1682,
+          "alt": 1068,
+          "barres": [12.846,29.17,43.533,57.806,70.651,84.924,99.286],
+          "inicis": [0,2.51,4.91,7.31,9.71,12.11]
+        },
+        {
+          "fitxer": "unus-2.webp",
+          "ample": 1682,
+          "alt": 984,
+          "barres": [9.77,26.983,42.105,55.575,70.694,84.121,99.286],
+          "inicis": [14.51,16.91,19.31,21.71,24.11,26.51]
+        },
+        {
+          "fitxer": "unus-3.webp",
+          "ample": 1493,
+          "alt": 1092,
+          "barres": [8.442,29.849,46.935,64.02,77.138,92.261,99.899],
+          "inicis": [28.91,31.31,33.71,36.11,38.51,40.91]
+        }
+      ],
+      "primerCompas": 1
     },
     {
       "id": "plany-pel-que-ha-d-anar-a-la-guerra",
@@ -1046,5 +1159,5 @@
     "He begins his career as a primary school teacher and works in several public schools. During this period he also develops projects through private initiatives. In 2021 he joins the civil service as a teacher. He currently works at a school in Anoia.",
     "In 2026 he resumes his studies at the Municipal School and Conservatory of Music in Igualada, where he studies classical harmony with Concepció Ramió and piano with Maria Jesús Martínez de Arenzana."
   ],
-  "versio": "2.2.0"
+  "versio": "2.3.0"
 }

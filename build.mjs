@@ -131,6 +131,7 @@ function catalogue(items, { title, description, placeholder, columns, variant, o
 function listen(item, label = 'Escolta') {
   if (!item.track) return '';
   return '<a class="listen" href="' + esc(item.track) + '" data-name="' + esc(item.titol) +
+    '" data-sheet="' + esc(JSON.stringify(item.sheet || [])) + '" data-first="' + esc(item.primerCompas ?? 1) +
     '" data-notes="' + esc(JSON.stringify(item.notes || [])) + '" data-parts="' + esc(JSON.stringify(item.veus || [])) +
     '" data-wave="' + esc(JSON.stringify(item.ona || [])) + '" data-credit="' + esc(item.maqueta || '') +
     '" aria-label="' + esc('Escolta · ' + item.titol) + '">' + label + '</a>';
@@ -301,18 +302,36 @@ async function compositionDetails(work, audio) {
     (work.drets ? '<section><h2>Drets i llicència</h2>' + paragraphs(work.drets) + '</section>' : '');
 }
 
+async function scoreSystems(id, clip) {
+  let previous = -1;
+  const systems = [];
+  for (const line of clip.partitura || []) {
+    const { barres, inicis, ample, alt, fitxer } = line;
+    const increasing = (x,i,a) => Number.isFinite(x) && x >= 0 && (!i || x > a[i-1]);
+    if (!inicis.length || barres.length !== inicis.length+1 || !barres.every(increasing) ||
+        barres.at(-1)>100 || !inicis.every(increasing) || inicis[0] <= previous ||
+        (previous < 0 && inicis[0] !== 0) || !(ample>0 && alt>0) || !fitxer) {
+      throw new Error('Revisa els compassos de ' + clip.titol);
+    }
+    previous = inicis.at(-1);
+    systems.push({ barres, inicis, ample, alt, src: await publicAsset(id, fitxer, imageTypes) });
+  }
+  return systems;
+}
+
 const compositions = await Promise.all(works.map(async (work) => {
   const id = slug(work.id);
   const track = await publicAsset(id, work.audio, ['.mp3', '.m4a', '.ogg', '.wav', '.opus']);
   const movements = await Promise.all((work.moviments || []).map(async m => ({
     ...m, veus: work.veus, name: m.titol, titol: work.titol + ' · ' + m.titol, maqueta: work.maqueta,
+    sheet: await scoreSystems(id, m),
     track: await publicAsset(id, m.audio, ['.mp3']),
     thumbnail: await publicAsset(id, m.miniatura, imageTypes)
   })));
   const details = await compositionDetails(work, track || movements.length);
   await emit('obra/' + id + '/index.html', legacyWorkPage(work));
   const thumbnail = await publicAsset(id, work.miniatura, imageTypes);
-  return { ...work, numero: catalogueNumber(work.numero), details, thumbnail, track, movements };
+  return { ...work, sheet: await scoreSystems(id, work), numero: catalogueNumber(work.numero), details, thumbnail, track, movements };
 }));
 const compositionColumns = [['titol', 'Títol'], ['tipus', 'Tipus'], ['formacio', 'Formació'], ['any', 'Any']];
 if (numbers.length) compositionColumns.unshift(['numero', 'Núm.']);

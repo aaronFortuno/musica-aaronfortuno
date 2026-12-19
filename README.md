@@ -43,3 +43,7 @@ Cada obra pot tenir un `audio` de mostra i una `miniatura` del primer sistema. P
 El botó Visualitza obre el visor amb el mateix àudio de la mostra. Cada obra o moviment requereix `notes` amb els temps relatius al tall i només les notes del fragment públic. Defineix els noms a `veus` de l’obra, en l’ordre dels índexs de cada part, començant pel zero. En canviar la maqueta, revisa els temps, especialment l’inici i les pauses amb calderó.
 
 Melodies comparteix l’eix d’altura. Veus separa les parts en franges, cadascuna amb la seva escala. Acords agrupa les notes per classe d’altura en ordre cromàtic, sense distingir octaves ni grafies enharmòniques. La selecció d’una veu és visual i preserva la mescla d’àudio. Esc minimitza el visor.
+
+## Seguiment de partitura
+
+Cada mostra pot definir `primerCompas` (0 per a una anacrusi) i una llista `partitura`. Cada sistema indica el fitxer WebP públic, les dimensions en píxels (`ample`, `alt`), la posició de les barres en percentatge de l’amplada (`barres`) i els temps d’inici de compàs en segons des de l’inici de l’àudio (`inicis`). La darrera barra limita la zona clicable. El primer temps és zero. Retalla els sistemes abans de publicar-los. Revisa la temporització dels calderons i les anacrusis si canvies l’àudio.

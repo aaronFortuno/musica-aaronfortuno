@@ -478,3 +478,45 @@ html:has(.score-viewer[open]) { overflow:hidden }
   .modes button,.parts button { padding:.32rem .55rem; font-size:.78rem }
   .transport .player { padding-block:.3rem }
 }
+
+/* Follow the original engraving, one horizontal strip per excerpt. */
+.stage { grid-template-columns:minmax(0,1fr) }
+.sheet-strip {
+  position:relative; align-self:center; justify-self:center;
+  display:flex; align-items:center; width:94%; height:min(100%,55rem,114vw);
+  min-height:0; overflow-x:auto; overflow-y:hidden; overscroll-behavior-x:contain;
+  border-radius:.55rem; background:#fff; scrollbar-color:#79958a #f0efe9; scrollbar-width:thin;
+}
+.sheet-row { position:relative; flex:none; margin-inline:auto }
+.sheet-row + .sheet-row { box-shadow:-1px 0 #d9d4c8 }
+.sheet-row img { display:block; width:100%; height:100%; pointer-events:none }
+.sheet-row button {
+  position:absolute; top:0; height:100%; border:0; padding:0; background:transparent;
+  cursor:pointer; transition:background-color .15s ease;
+}
+.sheet-row button:hover { background:#21564614 }
+.sheet-row button[aria-current] { background:#ebb23c38; box-shadow:inset 3px 0 #c18827,inset 0 -3px #c18827 }
+.stage .sheet-row button:focus-visible { outline:2px solid #236850; outline-offset:-3px }
+.bar-controls { display:flex; align-items:center; justify-content:center; gap:.7rem; padding:1rem 0 }
+.bar-controls output { min-width:6.5rem; font-variant-numeric:tabular-nums; text-align:center }
+.bar-controls button {
+  cursor:pointer; color:inherit; border:1px solid #ffffff50; border-radius:2rem;
+  background:transparent; min-width:2.6rem; height:2.6rem; font:1.55rem/1 var(--sans)
+}
+.bar-controls button:last-child { padding:0 .9rem; font-size:.9rem; margin-left:.5rem }
+.bar-controls button[aria-pressed=true] { color:#142820; background:#f6d375 }
+.bar-controls button:disabled { opacity:.32; cursor:default }
+@media (max-width:40rem) {
+  .modes button { padding:.5rem .62rem; font-size:.82rem }
+  .bar-controls { gap:.35rem; padding:.7rem 0 }
+  .bar-controls button:last-child { margin:0; padding:0 .6rem; font-size:.8rem }
+  .bar-controls output { min-width:5.7rem; font-size:.88rem }
+}
+@media (max-height:500px) {
+  .bar-controls { padding:.15rem }
+  .bar-controls button { height:2rem }
+  .stage .modes button { padding:.35rem .5rem; font-size:.78rem }
+}
+@media (prefers-reduced-motion:reduce) {
+  .sheet-row button { transition:none }
+}

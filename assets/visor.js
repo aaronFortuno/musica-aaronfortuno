@@ -8,11 +8,18 @@ function createScoreViewer(bar, audio, links, scores) {
       <header>
         <div><small>Escolta visual</small><h2 id="score-name"></h2></div>
         <div class="modes" role="group" aria-label="Vista">
-          <button>Melodies</button><button>Veus</button><button>Acords</button>
+          <button>Melodies</button><button>Veus</button><button>Acords</button><button hidden>Partitura</button>
         </div>
         <button class="collapse" aria-label="Minimitza la visualització" title="Minimitza (Esc)" autofocus>↙</button>
       </header>
       <canvas role="img"></canvas>
+      <div class="sheet-strip" role="group" aria-label="Partitura del fragment" hidden></div>
+      <div class="bar-controls" hidden>
+        <button aria-label="Compàs anterior" title="Compàs anterior">‹</button>
+        <output></output>
+        <button aria-label="Compàs següent" title="Compàs següent">›</button>
+        <button aria-pressed="false" title="Repeteix el compàs actual">↻ Repeteix</button>
+      </div>
       <div class="parts" role="group" aria-label="Destaca una veu o un instrument"></div>
       <div class="transport"></div>
     </div>`;
@@ -27,7 +34,99 @@ function createScoreViewer(bar, audio, links, scores) {
   const colors = ['#7ce4c2','#ffad85','#a8baff','#f6d375','#e2a8eb'];
   let parts, tracks, low, high, selected = -1, mode = 0, index, frame, width, height;
 
+  const strip = dialog.querySelector('.sheet-strip');
+  const controls = dialog.querySelector('.bar-controls');
+  const [back, next, repeat] = controls.querySelectorAll('button');
+  const counter = controls.querySelector('output');
+  const sheetMode = modes[3];
+  let systems = [], bars = [], activeBar = -1, firstBar = 1, looping = false;
+
+  function setLoop(value) {
+    looping = value;
+    repeat.setAttribute('aria-pressed',String(value));
+  }
+
+  function buildStrip() {
+    // Defer all image requests until the visitor chooses the score.
+    if (bars.length) return;
+    const maxHeight = Math.max(...systems.map(s => s.alt));
+    for (const {src, ample, alt, barres, inicis} of systems) {
+      const row = document.createElement('div');
+      row.className = 'sheet-row';
+      row.style.height = (100*alt/maxHeight) + '%';
+      row.style.aspectRatio = ample + ' / ' + alt;
+      const image = new Image(ample,alt);
+      image.alt = title.textContent + ' · Partitura';
+      image.src = src;
+      row.append(image);
+      inicis.forEach((time,i) => {
+        const index = bars.length;
+        const button = document.createElement('button');
+        const label = index + firstBar === 0 ? 'Anacrusi' : 'Compàs ' + (index+firstBar);
+        button.type = 'button';
+        button.style.left = barres[i] + '%';
+        button.style.width = (barres[i+1]-barres[i]) + '%';
+        button.setAttribute('aria-label',label);
+        button.title = label;
+        button.onclick = () => jump(index);
+        row.append(button);
+        bars.push({time, button, label});
+      });
+      strip.append(row);
+    }
+  }
+
+  function jump(index) {
+    if (!bars[index] || !Number.isFinite(audio.duration)) return;
+    audio.currentTime = bars[index].time;
+    follow(true);
+  }
+
+  function follow(force=false) {
+    if (!bars.length || mode!==3 || !dialog.open) return;
+    const time = audio.currentTime;
+    const current = bars[activeBar];
+    if (looping && current && !force && !audio.paused && !audio.seeking &&
+        time >= (bars[activeBar+1]?.time ?? audio.duration-.025)) {
+      audio.currentTime = current.time;
+      return;
+    }
+    const index = Math.max(0,bars.findLastIndex(b => b.time <= time+.001));
+    if (index===activeBar && !force) return;
+    current?.button.removeAttribute('aria-current');
+    activeBar = index;
+    const {button,label} = bars[index];
+    button.setAttribute('aria-current','true');
+    counter.textContent = label;
+    back.disabled = index===0;
+    next.disabled = index===bars.length-1;
+    const rect = button.getBoundingClientRect();
+    const area = strip.getBoundingClientRect();
+    const target = strip.scrollLeft + rect.left-area.left + (rect.width-area.width)/2;
+    strip.scrollTo({left:target,behavior:force || reduced.matches ? 'instant' : 'smooth'});
+  }
+
+  back.onclick = () => jump(activeBar-1);
+  next.onclick = () => jump(activeBar+1);
+  repeat.onclick = () => setLoop(!looping);
+  audio.addEventListener('seeking', () => follow(true));
+  audio.addEventListener('ended', () => {
+    if (looping && dialog.open && mode===3 && activeBar===bars.length-1) {
+      jump(activeBar);
+      audio.play().catch(() => setLoop(false));
+    }
+  });
+  new ResizeObserver(() => follow(true)).observe(strip);
+
   dialog.select = link => {
+    systems = JSON.parse(link.dataset.sheet || '[]');
+    firstBar = Number(link.dataset.first);
+    sheetMode.hidden = !systems.length;
+    strip.replaceChildren();
+    bars = [];
+    activeBar = -1;
+    setLoop(false);
+    if (sheetMode.hidden && mode===3) modes[0].click();
     index = links.indexOf(link);
     const notes = scores[index];
     parts = JSON.parse(link.dataset.parts);
@@ -59,6 +158,16 @@ function createScoreViewer(bar, audio, links, scores) {
   }
   modes.forEach((b,i) => b.onclick = () => {
     mode = i;
+    const sheet = mode===3;
+    canvas.hidden = legend.hidden = sheet;
+    strip.hidden = controls.hidden = !sheet;
+    if (sheet) {
+      buildStrip();
+      follow(true);
+    } else {
+      setLoop(false);
+      resize();
+    }
     modes.forEach((btn,j) => btn.setAttribute('aria-pressed',i === j));
     render();
   });
@@ -67,11 +176,16 @@ function createScoreViewer(bar, audio, links, scores) {
     dialog.querySelector('.transport').append(bar);
     expand.hidden = true;
     dialog.showModal();
+    if (mode===3) {
+      buildStrip();
+      follow(true);
+    }
     resize();
     window.umami?.track('obre_visualitzacio', { obra: title.textContent });
   };
   dialog.querySelector('.collapse').onclick = () => dialog.close();
   dialog.addEventListener('close', () => {
+    setLoop(false);
     cancelAnimationFrame(frame);
     frame = 0;
     document.body.append(bar);
@@ -81,6 +195,7 @@ function createScoreViewer(bar, audio, links, scores) {
 
   function resize() {
     if (!dialog.open) return;
+    if (mode===3) return render();
     const scale = Math.min(2,window.devicePixelRatio || 1);
     width = canvas.clientWidth;
     height = canvas.clientHeight;
@@ -225,12 +340,15 @@ function createScoreViewer(bar, audio, links, scores) {
   }
 
   function render() {
-    if (!dialog.open || !width || !height) return;
-    ctx.clearRect(0,0,width,height);
-    ctx.font = '12px system-ui';
-    ctx.textBaseline = 'middle';
-    if (mode===2) chords(audio.currentTime);
-    else timeline(audio.currentTime);
+    if (!dialog.open) return;
+    if (mode===3) follow();
+    else if (width && height) {
+      ctx.clearRect(0,0,width,height);
+      ctx.font = '12px system-ui';
+      ctx.textBaseline = 'middle';
+      if (mode===2) chords(audio.currentTime);
+      else timeline(audio.currentTime);
+    }
     if (!frame && !audio.paused && !reduced.matches && !document.hidden) {
       frame = requestAnimationFrame(() => { frame = 0; render(); });
     }
