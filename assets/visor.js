@@ -41,6 +41,11 @@ function createScoreViewer(bar, audio, links, scores) {
   const sheetMode = modes[3];
   let systems = [], bars = [], activeBar = -1, firstBar = 1, looping = false;
 
+  let pendingBar = null;
+  audio.addEventListener('loadedmetadata', () => {
+    if (pendingBar !== null && dialog.open && mode===3) jump(pendingBar);
+  });
+
   function setLoop(value) {
     looping = value;
     repeat.setAttribute('aria-pressed',String(value));
@@ -57,6 +62,10 @@ function createScoreViewer(bar, audio, links, scores) {
       row.style.aspectRatio = ample + ' / ' + alt;
       const image = new Image(ample,alt);
       image.alt = title.textContent + ' · Partitura';
+      image.onerror = () => {
+        image.onerror = null;
+        if (row.isConnected) image.src = src + '?retry=1';
+      };
       image.src = src;
       row.append(image);
       inicis.forEach((time,i) => {
@@ -77,14 +86,20 @@ function createScoreViewer(bar, audio, links, scores) {
   }
 
   function jump(index) {
-    if (!bars[index] || !Number.isFinite(audio.duration)) return;
+    if (!bars[index]) return;
+    if (!Number.isFinite(audio.duration)) {
+      pendingBar = index;
+      follow(true);
+      return;
+    }
+    pendingBar = null;
     audio.currentTime = bars[index].time;
     follow(true);
   }
 
   function follow(force=false) {
     if (!bars.length || mode!==3 || !dialog.open) return;
-    const time = audio.currentTime;
+    const time = pendingBar === null ? audio.currentTime : bars[pendingBar].time;
     const current = bars[activeBar];
     if (looping && current && !force && !audio.paused && !audio.seeking &&
         time >= (bars[activeBar+1]?.time ?? audio.duration-.025)) {
@@ -119,6 +134,7 @@ function createScoreViewer(bar, audio, links, scores) {
   new ResizeObserver(() => follow(true)).observe(strip);
 
   dialog.select = link => {
+    pendingBar = null;
     systems = JSON.parse(link.dataset.sheet || '[]');
     firstBar = Number(link.dataset.first);
     sheetMode.hidden = !systems.length;
@@ -165,6 +181,7 @@ function createScoreViewer(bar, audio, links, scores) {
       buildStrip();
       follow(true);
     } else {
+      pendingBar = null;
       setLoop(false);
       resize();
     }
@@ -185,6 +202,7 @@ function createScoreViewer(bar, audio, links, scores) {
   };
   dialog.querySelector('.collapse').onclick = () => dialog.close();
   dialog.addEventListener('close', () => {
+    pendingBar = null;
     setLoop(false);
     cancelAnimationFrame(frame);
     frame = 0;
