@@ -81,6 +81,17 @@ if (toolbar) {
   for (const select of filters) select.addEventListener('change', filter);
   order();
   filter();
+  const more = document.createElement('button');
+  more.className = 'filter-toggle';
+  more.setAttribute('aria-expanded','false');
+  const label = () => {
+    const n = filters.filter(f => f.value).length;
+    more.textContent = 'Filtres i ordre' + (n ? ' (' + n + ')' : '');
+  };
+  label();
+  more.onclick = () => more.setAttribute('aria-expanded', String(toolbar.classList.toggle('expanded')));
+  toolbar.addEventListener('change', label);
+  toolbar.querySelector('.catalogue-search').after(more);
   toolbar.hidden = false;
 }
 
@@ -109,7 +120,9 @@ if (workToggles?.length) {
     setOpen(false);
     row.querySelector('.work-title-static').hidden = true;
     button.hidden = false;
-    row.addEventListener('click', () => openWork(activeWork === row.id ? undefined : row.id));
+    row.addEventListener('click', event => {
+      if (!event.target.closest('a')) openWork(activeWork === row.id ? undefined : row.id);
+    });
     disclosures.set(row.id, setOpen);
   }
 
@@ -120,6 +133,17 @@ if (workToggles?.length) {
   openLinkedWork();
   table.dataset.disclosures = '';
   window.addEventListener('hashchange', openLinkedWork);
+}
+
+for (const link of document.querySelectorAll('.share')) {
+  link.onclick = async event => {
+    event.preventDefault();
+    try {
+      await navigator.clipboard.writeText(link.href);
+      link.textContent = 'Enllaç copiat';
+      setTimeout(() => link.textContent = 'Copia l’enllaç de la fitxa', 2200);
+    } catch { window.prompt('Copia aquest enllaç', link.href); }
+  };
 }
 
 const resourceDialog = document.querySelector('#resource-dialog');
@@ -143,7 +167,8 @@ if (typeof resourceDialog?.showModal === 'function') {
       opener = link;
       const name = link.dataset.previewTitle;
       const isPdf = link.dataset.previewType === 'pdf';
-      title.textContent = (isPdf ? 'Anàlisi harmònica · ' : 'Mapa de calor · ') + name;
+      const score = link.dataset.previewType === 'score';
+      title.textContent = (score ? 'Inici de la partitura · ' : isPdf ? 'Anàlisi harmònica · ' : 'Mapa de calor · ') + name;
       const pages = JSON.parse(link.dataset.previewPages ?? '[]');
       let preview;
       if (pages.length) {
@@ -166,11 +191,15 @@ if (typeof resourceDialog?.showModal === 'function') {
       } else {
         preview = document.createElement('img');
         preview.src = link.href;
-        preview.alt = 'Perfil de tensions per compàs de l’obra ' + name;
+        preview.alt = score ? 'Inici de ' + name : 'Perfil de tensions per compàs de l’obra ' + name;
       }
       media.replaceChildren(preview);
+      if (link.dataset.map) {
+        const map = JSON.parse(link.dataset.map);
+        if (map.values) exploreMap(preview, map, resourceDialog);
+      }
       download.href = link.href;
-      download.textContent = isPdf ? 'Descarrega el PDF' : 'Descarrega el PNG';
+      download.textContent = score ? 'Descarrega la mostra' : isPdf ? 'Descarrega el PDF' : 'Descarrega el PNG';
       print.hidden = pages.length === 0;
       printLink.href = link.href;
       printLink.hidden = !isPdf || pages.length > 0;
@@ -222,4 +251,82 @@ if (typeof resourceDialog?.showModal === 'function') {
     opener?.focus({ preventScroll: true });
     opener = undefined;
   });
+}
+
+// The timing track belongs to the visitor's recording and stays in this dialog.
+function exploreMap(image, { values, starts, pages }, dialog) {
+  const box = document.createElement('div');
+  box.className = 'explore';
+  image.replaceWith(box);
+  box.innerHTML = '<div class="plot"><i></i></div><input type="range" min="1" value="1" aria-label="Compàs">' +
+    '<p><strong></strong> <span></span></p>' +
+    '<details><summary>Sincronitza amb un àudio local</summary>' +
+    '<p>El fitxer es queda al dispositiu. La posició és aproximada. Per ajustar-la, pausa al començament d’un compàs, selecciona’l i marca el punt.</p>' +
+    '<input type="file" accept="audio/*" aria-label="Àudio local"><audio controls hidden></audio>' +
+    '<button hidden>Marca el punt</button> <output></output></details>';
+  const plot = box.querySelector('.plot');
+  plot.prepend(image);
+  const range = box.querySelector('input');
+  const marker = plot.querySelector('i');
+  const player = box.querySelector('audio');
+  const mark = box.querySelector('button');
+  const page = document.createElement('img');
+  if (starts && pages.length) box.append(page);
+  const n = values.length;
+  range.max = n;
+  let points = [], objectURL;
+  function show(index) {
+    const bar = Math.max(1,Math.min(n,index));
+    range.value = bar;
+    marker.style.left = (6.53 + 89.5 * (bar-.5)/n) + '%';
+    const p = starts?.findLastIndex(first => first <= bar);
+    box.querySelector('strong').textContent = 'Compàs ' + bar + (p >= 0 ? ' · Pàg. ' + (p+1) : '');
+    box.querySelector('span').textContent = values[bar-1].map((v,i) => ['2a','4a','6a','7a'][i] + ' × ' + v).join(' · ');
+    if (p >= 0 && pages[p] && page.dataset.index !== String(p)) {
+      page.dataset.index = p;
+      page.alt = 'Anotacions · Pàgina ' + (p+1);
+      page.src = pages[p];
+    }
+  }
+  function times() {
+    if (!Number.isFinite(player.duration)) return [];
+    const anchors = [...points, [n+1,player.duration]];
+    if (anchors[0][0] !== 1) anchors.unshift([1,0]);
+    return values.map((_,i) => {
+      const j = anchors.findIndex(([bar]) => bar > i+1);
+      const [a,t] = anchors[j-1], [b,u] = anchors[j];
+      return t + (u-t)*(i+1-a)/(b-a);
+    });
+  }
+  function select(index, seek) {
+    show(index);
+    const time = times()[Number(range.value)-1];
+    if (seek && time != null) player.currentTime = time;
+  }
+  image.onclick = event => select(1+Math.floor(n*(event.offsetX/image.clientWidth-.0653)/.895),true);
+  range.oninput = () => select(Number(range.value), !player.paused);
+  box.querySelector('[type=file]').onchange = event => {
+    const file = event.target.files[0];
+    if (!file) return;
+    if (objectURL) URL.revokeObjectURL(objectURL);
+    points = [];
+    box.querySelector('output').textContent = '';
+    player.src = objectURL = URL.createObjectURL(file);
+    player.hidden = mark.hidden = false;
+  };
+  mark.onclick = () => {
+    const bar = Number(range.value);
+    const next = points.filter(([i]) => i !== bar).concat([[bar,player.currentTime]]).sort((a,b) => a[0]-b[0]);
+    const valid = next.every(([,t],i) => t < player.duration && (!i || t > next[i-1][1]));
+    if (valid) points = next;
+    box.querySelector('output').textContent = valid ? 'Punt marcat al compàs ' + bar : 'Revisa l’ordre dels punts';
+  };
+  player.ontimeupdate = () => {
+    if (!player.paused) show(1+times().findLastIndex(t => t <= player.currentTime));
+  };
+  dialog.addEventListener('close', () => {
+    player.pause();
+    if (objectURL) URL.revokeObjectURL(objectURL);
+  }, {once:true});
+  show(1);
 }

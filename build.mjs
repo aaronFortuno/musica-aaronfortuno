@@ -61,6 +61,7 @@ function page(title, section, body, path = '') {
     '<link rel="icon" href="' + assetHref('monograma.svg') + '" type="image/svg+xml">' +
     '<link rel="stylesheet" href="' + assetHref('estil.css') + '">' +
     (isCatalogue ? '<script src="' + assetHref('cataleg.js') + '" defer></script>' : '') +
+    (section !== 'analisi' ? '<script defer src="' + assetHref('escolta.js') + '"></script>' : '') +
     '</head><body>' +
     anchor('#contingut', 'Salta al contingut', ' class="skip"') +
     '<header class="masthead"><div class="shell masthead-inner"><a class="brand" href="' + href() + '">' +
@@ -69,7 +70,7 @@ function page(title, section, body, path = '') {
     nav.map(([route, label, key]) => anchor(href(route), label,
       section === key ? ' aria-current="' + (path === route ? 'page' : 'location') + '"' : '')).join('') +
     '</nav></div></header><main id="contingut" class="shell main-content">' + body +
-    '</main><footer><div class="shell">' + anchor(href(), 'Aarón Fortuño') + '</div></footer></body></html>\n';
+    '</main><footer><div class="shell">' + anchor(href(), 'Aarón Fortuño') + '<small class="version">v' + esc(config.versio) + '</small></div></footer></body></html>\n';
 }
 
 const catalogueNumber = (value) => value == null ? '' : String(value).padStart(3, '0');
@@ -104,7 +105,7 @@ function catalogueControls(items, columns, placeholder) {
 
 function catalogue(items, { title, description, placeholder, columns, variant, order, empty }) {
   const interactive = items.length > 1;
-  const hasResources = items.some((item) => item.profile || item.analysisPdf || item.thumbnail);
+  const hasResources = items.some((item) => item.track || item.profile || item.analysisPdf || item.thumbnail);
   const hasThumbnails = items.some((item) => item.thumbnail);
   return '<section id="cataleg" class="collection ' + variant + (hasThumbnails ? ' has-thumbnails' : '') +
     '" aria-labelledby="tit-cataleg"><header class="section-top"><h1 id="tit-cataleg">' + esc(title) + '</h1>' +
@@ -123,6 +124,13 @@ function catalogue(items, { title, description, placeholder, columns, variant, o
       '<p class="empty">' + esc(empty) + '</p>') + '</section>';
 }
 
+function listen(item, label = 'Escolta') {
+  if (!item.track) return '';
+  return '<a class="listen" href="' + esc(item.track) + '" data-name="' + esc(item.titol) +
+    '" data-wave="' + esc(JSON.stringify(item.ona || [])) + '" data-credit="' + esc(item.maqueta || '') +
+    '" aria-label="' + esc(label + ' · ' + item.titol) + '">' + label + '</a>';
+}
+
 function catalogueRow(item, columns, hasResources, details) {
   const detailId = 'detalls-' + item.id;
   const scoreInAccess = item.url && (item.isReserved || item.analysisPdf);
@@ -132,7 +140,8 @@ function catalogueRow(item, columns, hasResources, details) {
     esc(detailId) + '" hidden>' + esc(item.titol) + '<span class="work-chevron" aria-hidden="true"></span></button>' :
     (item.url && !scoreInAccess ? anchor(item.url, item.titol, ' class="work-title"') :
       '<span class="work-title">' + esc(item.titol) + '</span>');
-  const profile = item.profile ? anchor(item.profile, 'Mapa de calor', ' class="resource-trigger" data-preview-title="' +
+  const profile = item.profile ? anchor(item.profile, 'Mapa de calor', ' data-map="' +
+    esc(JSON.stringify({ values: item.tensions, starts: item.inicisPagina, pages: item.analysisPages })) + '" class="resource-trigger" data-preview-title="' +
     esc(item.titol) + '" aria-label="' + esc('Mapa de calor de ' + item.titol) + '"') : '';
   const previewPages = item.analysisPages?.length ?
     ' data-preview-pages="' + esc(JSON.stringify(item.analysisPages)) + '"' : '';
@@ -144,10 +153,11 @@ function catalogueRow(item, columns, hasResources, details) {
     '" loading="lazy" decoding="async">' : '';
   const thumbnailControl = thumbnail && item.analysisPdf ?
     '<a class="resource-thumbnail" href="' + esc(item.analysisPdf) + '"' + pdfPreview +
-    ' aria-label="' + esc('Previsualitza l’anàlisi de ' + item.titol) + '">' + thumbnail + '</a>' : thumbnail;
+    ' aria-label="' + esc('Previsualitza l’anàlisi de ' + item.titol) + '">' + thumbnail + '</a>' : thumbnail && details ?
+    '<a href="' + esc(item.thumbnail) + '" data-preview-title="' + esc(item.titol) + '" data-preview-type="score">' + thumbnail + '</a>' : thumbnail;
   const resourceLinks = analysis || profile ? '<div class="resource-links">' + analysis + profile + '</div>' : '';
-  const resources = resourceLinks || thumbnailControl ?
-    '<div class="resource-entry">' + resourceLinks + thumbnailControl + '</div>' : '';
+  const resources = resourceLinks || thumbnailControl || item.track ?
+    '<div class="resource-entry">' + listen(item) + resourceLinks + thumbnailControl + '</div>' : '';
   const status = item.estat ? '<small class="work-status">' + esc(item.estat) + '</small>' : '';
   const cells = columns.map(([key, label]) => {
     const value = item[key] ?? '';
@@ -230,7 +240,7 @@ if (new Set(works.map((work) => slug(work.id))).size !== works.length) {
 
 await rm(dist, { recursive: true, force: true });
 await mkdir(new URL('assets/', dist), { recursive: true });
-for (const name of ['estil.css', 'cataleg.js', 'monograma.svg']) {
+for (const name of ['estil.css', 'cataleg.js', 'escolta.js', 'monograma.svg']) {
   const content = await readFile(new URL('assets/' + name, root));
   assetVersions.set(name, createHash('sha256').update(content).digest('hex').slice(0, 12));
   await emit('assets/' + name, content);
@@ -250,10 +260,9 @@ function legacyWorkPage(work) {
     '<body><main><p>' + anchor(href(target), 'Obre la fitxa de ' + work.titol) + '</p></main></body></html>\n';
 }
 
-async function compositionDetails(work) {
+async function compositionDetails(work, audio) {
   const id = slug(work.id);
   const pdf = await publicAsset(id, work.pdf, ['.pdf']);
-  const audio = await publicAsset(id, work.audio, ['.mp3', '.m4a', '.ogg', '.wav', '.opus']);
   const fields = [
     ['Núm. de catàleg', catalogueNumber(work.numero)], ['Tipus', work.tipus], ['Gènere', work.genere], ['Any', work.any],
     ['Formació', work.formacio], ['Durada', work.durada], ['Idioma', work.idioma], ['Crèdits', work.credits],
@@ -268,8 +277,10 @@ async function compositionDetails(work) {
   return (fields.length ? '<section class="work-facts"><h2>Fitxa tècnica</h2><dl>' +
     fields.map(([label, value]) => '<div><dt>' + esc(label) + '</dt><dd>' + esc(value) + '</dd></div>').join('') +
     '</dl></section>' : '') + notes +
-    (audio || work.escolta ? '<section><h2>Escolta</h2>' + (audio ? '<audio controls preload="none" src="' +
-      esc(audio) + '"></audio>' : '') + (work.escolta ? anchor(https(work.escolta), 'Enllaç d’escolta') : '') + '</section>' : '') +
+    (audio ? '<p class="credit">' + esc(work.maqueta || 'Àudio') + '</p>' : '') +
+    (work.escolta ? anchor(https(work.escolta), 'Enllaç d’escolta') : '') +
+    (work.video ? anchor(https(work.video), 'Vídeo') : '') +
+    '<p><a class="share" href="' + esc(href(workLink(id))) + '">Copia l’enllaç de la fitxa</a></p>' +
     (pdf ? '<section><h2>Partitura</h2><p>' + anchor(pdf, 'Obre el PDF', ' class="button"') +
       '</p><iframe class="pdf-frame" src="' + esc(pdf) + '" title="' + esc('Partitura de ' + work.titol) +
       '" loading="lazy"></iframe></section>' : '') +
@@ -278,10 +289,11 @@ async function compositionDetails(work) {
 
 const compositions = await Promise.all(works.map(async (work) => {
   const id = slug(work.id);
-  const details = await compositionDetails(work);
+  const track = await publicAsset(id, work.audio, ['.mp3', '.m4a', '.ogg', '.wav', '.opus']);
+  const details = await compositionDetails(work, track);
   await emit('obra/' + id + '/index.html', legacyWorkPage(work));
   const thumbnail = await publicAsset(id, work.miniatura, imageTypes);
-  return { ...work, numero: catalogueNumber(work.numero), details, thumbnail };
+  return { ...work, numero: catalogueNumber(work.numero), details, thumbnail, track };
 }));
 const compositionColumns = [['titol', 'Títol'], ['tipus', 'Tipus'], ['formacio', 'Formació'], ['any', 'Any']];
 if (numbers.length) compositionColumns.unshift(['numero', 'Núm.']);
@@ -292,7 +304,7 @@ await emit('obres/index.html', page('Obres', 'obres', catalogue(compositions, {
   variant: 'compositions',
   order: numbers.length ? 'numero:ascending' : 'any:descending',
   empty: 'Les obres apareixeran aquí a mesura que les publiqui.',
-}), 'obres/'));
+}) + resourceDialog(), 'obres/'));
 
 const awardedWork = works.some((work) => work.id === 'colorismes') ?
   anchor(href(workLink('colorismes')), 'Colorismes') : 'Colorismes';
@@ -310,8 +322,15 @@ const biographyEn = config.biografiaAngles?.length ?
   '<p class="award-title">Paquita Madriguera Prize for Musical Composition</p>' +
   '<p>He receives the prize at the 2026 Ciutat d’Igualada Awards for ' + awardedWork + '.</p>' +
   anchor(awardUrl, 'Read the awards coverage (in Catalan)') + '</section></section>' : '';
+const featured = compositions.find(item => item.id === 'colorismes');
+const highlight = featured ? '<aside class="feature" aria-label="Obra destacada"><div>' +
+  '<small>OBRA DESTACADA · 002</small><h2><a href="' + esc(href(workLink(featured.id))) +
+  '">Colorismes</a></h2><p>Premi de Composició Musical Paquita Madriguera · 2026</p>' +
+  listen(featured, 'Escolta Atzabeja · 0:42') + '</div>' +
+  '<canvas id="voices" data-notes="' + esc(JSON.stringify(featured.notes || [])) +
+  '" aria-label="Atzabeja · Flauta, oboè, fagot i piano"></canvas></aside>' : '';
 const biography = page('Biografia', 'biografia',
-  '<header class="section-top"><h1>Biografia</h1></header><article class="biography">' +
+  highlight + '<header class="section-top"><h1>Biografia</h1></header><article class="biography">' +
   biographyCa + biographyEn + '</article>');
 await emit('index.html', biography);
 await emit('biografia/index.html', biography);

@@ -27,3 +27,13 @@ La primera imatge de `previsualitzacioPdf` es mostra com a miniatura i obre el v
 A **Settings → Pages**, selecciona **GitHub Actions**. Afegeix `musica.aaronfortuno.com` a **Custom domain** abans de desar el CNAME `musica.aaronfortuno.com. → aaronfortuno.github.io.` al DNS. Quan es validi el certificat, activa **Enforce HTTPS**.
 
 Puja la partitura completa i el fitxer de MuseScore al repositori privat quan l’accés sigui reservat. Comprova l’accés a l’arxiu amb un fitxer fictici en una finestra d’incògnit i amb una sessió autoritzada. Quan la carpeta de l’obra estigui disponible i verificada, posa el seu enllaç al camp `url` de l’entrada corresponent. GitHub Actions actualitza el catàleg.
+
+## Versions i escolta
+
+Actualitza `versio` a `cataleg.json` amb cada publicació. El peu de les tres seccions en mostra el valor. Per recuperar una versió anterior, reverteix el commit corresponent conservant l’historial.
+
+Cada obra pot tenir un `audio` de mostra i una `miniatura` del primer sistema. Publica només el tall i la imatge que es poden difondre. Indica el tipus d’enregistrament a `maqueta`. El camp `ona` conté els nivells RMS de segments iguals del tall, normalitzats entre 0 i 100. Els fragments actuals duren 42 segons amb una fosa final de 3 segons. La portada representa l’inici d’Atzabeja amb les dades de `notes` de Colorismes, extretes de MusicXML. Cada entrada conté instrument (0–3), inici en segons, durada en segons i altura en semitons des de do0.
+
+## Mapes interactius
+
+`tensions` recull per compàs les aparicions de segones, quartes, sisenes i setenes, en aquest ordre, llegides dels perfils publicats. Si es canvia un perfil, cal revisar també aquests valors. `inicisPagina` indica el primer compàs de cada imatge d’anotacions. L’àudio que selecciona el visitant es reprodueix localment. La posició es calcula per interpolació entre els punts marcats i es descarta quan es tanca el visor.

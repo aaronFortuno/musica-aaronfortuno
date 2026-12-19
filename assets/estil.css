@@ -310,3 +310,69 @@ html:has(.resource-dialog[open]) { overflow: hidden; }
   .brand { font-size: 1.28rem; }
   .brand img { width: 2rem; height: 2rem; flex-basis: 2rem; }
 }
+
+footer .shell, .feature, .player .shell { display:flex; align-items:center; justify-content:space-between; gap:1rem }
+.version { font-variant-numeric:tabular-nums; letter-spacing:.06em }
+.feature { border-bottom:1px solid var(--line); padding-bottom:1.55rem; margin-bottom:1.65rem }
+.feature small { font-size:.72rem; color:var(--accent); letter-spacing:.14em }
+.feature h2 { font-size:clamp(2rem,4vw,3rem); margin:.35rem 0 }
+.feature h2 a { text-decoration:none }
+.feature h2 a:hover { text-decoration:underline; text-decoration-thickness:1px }
+.feature p { color:var(--muted); font-size:.9rem; margin:0 0 .75rem }
+#voices { width:55%; height:11rem; min-width:0 }
+.listen, .filter-toggle, .explore button {
+  display:inline-flex; align-items:center; gap:.55rem; padding:.48rem .7rem; font:500 .84rem var(--sans);
+  color:var(--accent); background:transparent; border:1px solid var(--rule); border-radius:2rem;
+  cursor:pointer; text-decoration:none; white-space:nowrap; min-height:2.5rem;
+}
+.listen::before { content:"▶"; font-size:.75rem }
+.playing::before { content:"Ⅱ" }
+.feature .listen, .listen:hover, .playing, .filter-toggle[aria-expanded=true] { color:var(--paper); background:var(--accent) }
+.compositions .work-thumbnail { width:6.25rem; aspect-ratio:auto; display:block; transition:transform .2s }
+.compositions .work-thumbnail:hover { transform:scale(1.06) }
+.compositions .cell-resources { width:14rem }
+.compositions .cell-titol { width:28% }
+.credit, .share { font-size:.88rem }
+.player { position:fixed; inset:auto 0 0; z-index:8; background:var(--ink); color:var(--paper); padding: .8rem 0 calc(.8rem + env(safe-area-inset-bottom)) }
+body:has(.player:not([hidden])) { padding-bottom:7rem }
+.player button { color:inherit; border:0; background:none; cursor:pointer; width:2.6rem; height:2.6rem; font-size:1.45rem }
+.player .switch { border-radius:50%; border:1px solid var(--rule); font-size:1rem }
+.player small { display:block; color:#ccd9d1 }
+.player output { font: .85rem var(--sans); font-variant-numeric:tabular-nums }
+.wave { position:relative; flex:1; height:2.5rem }
+.wave canvas, .wave input { position:absolute; inset:0; width:100%; height:100%; margin:0 }
+.wave input { opacity:0; cursor:pointer }
+.wave:focus-within { outline:2px solid white }
+.explore { width:100%; min-width:0 }
+.plot { position:relative; cursor:crosshair }
+.resource-media .explore img { display:block; max-height:none }
+.plot i { position:absolute; top:34%; bottom:15%; width:2px; background:#b65026; pointer-events:none }
+.explore input[type=range] { width:89.5%; margin:0 0 0 6.53%; accent-color:var(--accent) }
+.explore p { display:flex; justify-content:space-between; flex-wrap:wrap; margin:.4rem 0; font-size:.92rem }
+.explore details { margin:.6rem 0; font-size:.9rem }
+.explore summary { cursor:pointer }
+.explore input, .explore audio { display:block; max-width:100%; margin:.5rem 0 }
+.filter-toggle { display:none }
+@media (max-width:53rem) {
+  .works .cell-titol, .compositions .works .cell-titol { width:100%; min-width:0; overflow-wrap:normal }
+  .work-toggle { width:100%; justify-content:space-between; overflow-wrap:break-word }
+  .compositions .works .cell-resources { grid-column:1 / -1; width:auto }
+  .compositions .resource-entry { justify-content:flex-start; gap:1.2rem }
+  .catalogue-toolbar .catalogue-search { grid-column:1; min-width:0 }
+  .catalogue-toolbar { grid-template-columns:minmax(0,1fr) auto }
+  .catalogue-toolbar.expanded { grid-template-columns:repeat(2,minmax(0,1fr)) }
+  .catalogue-toolbar:not(.expanded) label:not(.catalogue-search) { display:none }
+  .filter-toggle { display:inline-flex; justify-self:end }
+  #voices { width:43% }
+}
+@media (max-width:40rem) {
+  .feature { display:block; position:relative; padding-bottom:1rem }
+  .feature p { margin-bottom:6rem }
+  #voices { position:absolute; bottom:4rem; left:0; width:100%; height:5.7rem }
+  .player .shell { display:grid; grid-template-columns:auto 1fr auto; gap:.25rem .55rem }
+  .player .wave { grid-column:1 / 3; grid-row:2; height:2rem }
+  .player output { grid-row:2; grid-column:3; font-size:.76rem }
+  .player button:last-child { grid-column:3; grid-row:1; justify-self:end }
+  body:has(.player:not([hidden])) { padding-bottom:9rem }
+}
+@media print { .player, .listen, .share, .filter-toggle { display:none } }
