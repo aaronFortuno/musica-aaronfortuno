@@ -41,13 +41,14 @@ function createScoreViewer(bar, audio, links, scores) {
   const sheetMode = modes[3];
   let systems = [], bars = [], activeBar = -1, firstBar = 1, looping = false;
 
-  let pendingBar = null;
+  let pendingBar = null, loopBar = -1;
   audio.addEventListener('loadedmetadata', () => {
     if (pendingBar !== null && dialog.open && mode===3) jump(pendingBar);
   });
 
   function setLoop(value) {
     looping = value;
+    loopBar = value ? activeBar : -1;
     repeat.setAttribute('aria-pressed',String(value));
   }
 
@@ -87,6 +88,7 @@ function createScoreViewer(bar, audio, links, scores) {
 
   function jump(index) {
     if (!bars[index]) return;
+    if (looping) loopBar = index;
     if (!Number.isFinite(audio.duration)) {
       pendingBar = index;
       follow(true);
@@ -101,12 +103,13 @@ function createScoreViewer(bar, audio, links, scores) {
     if (!bars.length || mode!==3 || !dialog.open) return;
     const time = pendingBar === null ? audio.currentTime : bars[pendingBar].time;
     const current = bars[activeBar];
-    if (looping && current && !force && !audio.paused && !audio.seeking &&
-        time >= (bars[activeBar+1]?.time ?? audio.duration-.025)) {
-      audio.currentTime = current.time;
+    const locked = bars[loopBar];
+    if (locked && !audio.paused && !audio.seeking &&
+        time >= (bars[loopBar+1]?.time ?? audio.duration-.025)) {
+      audio.currentTime = locked.time;
       return;
     }
-    const index = Math.max(0,bars.findLastIndex(b => b.time <= time+.001));
+    const index = locked ? loopBar : Math.max(0,bars.findLastIndex(b => b.time <= time+.001));
     if (index===activeBar && !force) return;
     current?.button.removeAttribute('aria-current');
     activeBar = index;
@@ -124,10 +127,16 @@ function createScoreViewer(bar, audio, links, scores) {
   back.onclick = () => jump(activeBar-1);
   next.onclick = () => jump(activeBar+1);
   repeat.onclick = () => setLoop(!looping);
+  bar.querySelector('input[type=range]').addEventListener('input', event => {
+    if (looping && Number.isFinite(audio.duration)) {
+      const t = audio.duration * event.target.value / event.target.max;
+      loopBar = Math.max(0,bars.findLastIndex(b => b.time <= t));
+    }
+  });
   audio.addEventListener('seeking', () => follow(true));
   audio.addEventListener('ended', () => {
-    if (looping && dialog.open && mode===3 && activeBar===bars.length-1) {
-      jump(activeBar);
+    if (looping && dialog.open && mode===3) {
+      jump(loopBar);
       audio.play().catch(() => setLoop(false));
     }
   });
