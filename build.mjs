@@ -235,7 +235,19 @@ async function publicAsset(id, filename, types) {
   return href(route);
 }
 
-const works = config.obres.filter((work) => work.publica === true);
+// Descriptive entries only. Keep the original records and files in the private repository.
+function catalogueEntry(work) {
+  if (!work.enConcurs) return work;
+  const { numero, denominacio, tipus, formacio, grupFormacio, any, durada, descripcio } = work;
+  if (!numero || !denominacio || work.id || work.titol) {
+    throw new Error('Les obres en concurs requereixen número i denominació genèrica, sense títol ni identificador original.');
+  }
+  return {
+    id: 'obra-' + catalogueNumber(numero), titol: denominacio, estat: 'Presentada a concurs',
+    numero, tipus, formacio, grupFormacio, any, durada, descripcio
+  };
+}
+const works = config.obres.filter((work) => work.publica === true).map(catalogueEntry);
 const numbers = works.map((work) => work.numero).filter((number) => number != null);
 if (numbers.some((number) => !Number.isSafeInteger(number) || number < 1)) {
   throw new Error('El número de catàleg ha de ser un enter positiu.');
