@@ -124,7 +124,7 @@ function state() {
   for (const link of links) {
     const playing = link === current && !audio.paused;
     link.classList.toggle('playing', playing);
-    link.textContent = playing && !voices ? 'Pausa' : link.dataset.label;
+    link.textContent = playing && !link.closest('.incipits, .movement') ? 'Pausa' : link.dataset.label;
     link.setAttribute('aria-label', (playing ? 'Pausa' : 'Escolta') + ' · ' + link.dataset.name);
   }
   update();

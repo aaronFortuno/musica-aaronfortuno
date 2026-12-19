@@ -128,17 +128,16 @@ function listen(item, label = 'Escolta') {
   if (!item.track) return '';
   return '<a class="listen" href="' + esc(item.track) + '" data-name="' + esc(item.titol) +
     '" data-wave="' + esc(JSON.stringify(item.ona || [])) + '" data-credit="' + esc(item.maqueta || '') +
-    '" aria-label="' + esc(label + ' · ' + item.titol) + '">' + label + '</a>';
+    '" aria-label="' + esc('Escolta · ' + item.titol) + '">' + label + '</a>';
 }
 
-function movementsMenu(item) {
-  const menu = '<select aria-label="Moviment de ' + esc(item.titol) + '">' +
-    item.movements.map(m => '<option>' + esc(m.name) + '</option>').join('') + '</select>';
-  return '<div class="movements">' + menu + item.movements.map((m,i) =>
-    '<div class="resource-entry"' + (i ? ' hidden' : '') + '>' + listen(m) +
-    '<a href="' + esc(m.thumbnail) + '" data-preview-title="' + esc(m.titol) + '" data-preview-type="score">' +
-    '<img class="work-thumbnail" loading="lazy" src="' + esc(m.thumbnail) +
-    '" alt="Mostra de ' + esc(m.name) + '"></a></div>').join('') + '</div>';
+function movementClips(item) {
+  return '<div class="movements" role="group" aria-label="Moviments de ' + esc(item.titol) + '">' +
+    item.movements.map(m => '<div class="movement">' +
+      '<a href="' + esc(m.thumbnail) + '" data-preview-title="' + esc(m.titol) + '" data-preview-type="score">' +
+      '<img class="work-thumbnail" loading="lazy" src="' + esc(m.thumbnail) +
+      '" alt="Amplia l’inici de ' + esc(m.name) + '"></a>' +
+      listen(m, esc(m.name)) + '</div>').join('') + '</div>';
 }
 
 function catalogueRow(item, columns, hasResources, details) {
@@ -166,7 +165,7 @@ function catalogueRow(item, columns, hasResources, details) {
     ' aria-label="' + esc('Previsualitza l’anàlisi de ' + item.titol) + '">' + thumbnail + '</a>' : thumbnail && details ?
     '<a href="' + esc(item.thumbnail) + '" data-preview-title="' + esc(item.titol) + '" data-preview-type="score">' + thumbnail + '</a>' : thumbnail;
   const resourceLinks = analysis || profile ? '<div class="resource-links">' + analysis + profile + '</div>' : '';
-  const resources = item.movements?.length ? movementsMenu(item) : resourceLinks || thumbnailControl || item.track ?
+  const resources = item.movements?.length ? movementClips(item) : resourceLinks || thumbnailControl || item.track ?
     '<div class="resource-entry">' + listen(item) + resourceLinks + thumbnailControl + '</div>' : '';
   const status = item.estat ? '<small class="work-status">' + esc(item.estat) + '</small>' : '';
   const cells = columns.map(([key, label]) => {
