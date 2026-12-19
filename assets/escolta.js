@@ -155,10 +155,20 @@ bar.querySelector('button:last-child').onclick = () => {
   audio.pause();
   audio.currentTime = 0;
   bar.hidden = true;
+  counted = false;
   if (voices) drawScore();
   current.focus({preventScroll:true});
 };
 seek.oninput = () => { if (audio.duration) audio.currentTime = audio.duration * seek.value / 1000; };
+// Count a successful start only once, including across pauses and buffering.
+let counted = false;
+audio.addEventListener('loadstart', () => { counted = false; });
+audio.addEventListener('ended', () => { counted = false; });
+audio.addEventListener('playing', () => {
+  if (counted || !current) return;
+  counted = true;
+  window.umami?.track('escolta_fragment', { obra: current.dataset.name });
+});
 audio.ontimeupdate = update;
 audio.onplay = audio.onpause = audio.onended = state;
 new ResizeObserver(update).observe(wave.parentElement);

@@ -106,6 +106,7 @@ if (workToggles?.length) {
     disclosures.get(activeWork)?.(false);
     disclosures.get(id)?.(true);
     activeWork = id;
+    if (id) window.umami?.track('obre_fitxa', { obra: id });
   }
 
   for (const button of workToggles) {
@@ -214,6 +215,7 @@ if (typeof resourceDialog?.showModal === 'function') {
         });
       }
       resourceDialog.showModal();
+      window.umami?.track(isPdf ? 'obre_analisi' : score ? 'obre_partitura' : 'obre_mapa', { obra: name });
     });
   });
   print.addEventListener('click', () => {

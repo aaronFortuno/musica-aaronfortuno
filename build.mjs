@@ -62,6 +62,9 @@ function page(title, section, body, path = '') {
     '<link rel="stylesheet" href="' + assetHref('estil.css') + '">' +
     (isCatalogue ? '<script src="' + assetHref('cataleg.js') + '" defer></script>' : '') +
     (section !== 'analisi' ? '<script defer src="' + assetHref('escolta.js') + '"></script>' : '') +
+    '<script async defer src="https://maquestria.tail72bc84.ts.net:8443/script.js" ' +
+    'data-website-id="7a4ca5df-d6f2-493e-a310-3a91a1d9fa2c" data-domains="musica.aaronfortuno.com" ' +
+    'data-exclude-search="true" data-exclude-hash="true" referrerpolicy="no-referrer"></script>' +
     '</head><body>' +
     anchor('#contingut', 'Salta al contingut', ' class="skip"') +
     '<header class="masthead"><div class="shell masthead-inner"><a class="brand" href="' + href() + '">' +
