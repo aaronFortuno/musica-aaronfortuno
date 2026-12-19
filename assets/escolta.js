@@ -137,12 +137,25 @@ function play() {
     if (error.name !== 'AbortError') bar.querySelector('small').textContent = 'No s’ha pogut reproduir l’àudio';
   });
 }
+let slide;
+function revealPlayer(opening) {
+  slide?.cancel();
+  if (reduced.matches || !bar.animate) return;
+  const frames = [{ transform:'translateY(100%)', opacity:0 }, { transform:'translateY(0)', opacity:1 }];
+  slide = bar.animate(opening ? frames : frames.reverse(), {
+    duration:opening ? 300 : 195, easing:opening ? 'cubic-bezier(.2,.8,.25,1)' : 'ease-in'
+  });
+  return slide;
+}
+
 for (const link of links) {
   link.dataset.label = link.textContent;
   link.addEventListener('click', event => {
     event.preventDefault();
     if (current === link && !audio.paused) return audio.pause();
-    if (current !== link || bar.hidden) {
+    if (current !== link || bar.hidden || bar.inert) {
+      const opening = bar.hidden || bar.inert;
+      bar.inert = false;
       current = link;
       audio.src = link.href;
       viewer.select(link);
@@ -150,16 +163,33 @@ for (const link of links) {
       bar.querySelector('strong').textContent = link.dataset.name;
       bar.querySelector('small').textContent = link.dataset.credit;
       bar.hidden = false;
+      if (opening) revealPlayer(true);
+      else if (!reduced.matches) {
+        const fade = [{opacity:.18},{opacity:1}];
+        bar.querySelector('strong').parentElement.animate?.(fade,220);
+        wave.animate?.(fade,220);
+        voices?.animate?.(fade,260);
+      }
     }
     play();
   });
 }
+bar.querySelector('.expand-score').addEventListener('click', () => slide?.cancel());
 toggle.onclick = () => audio.paused ? play() : audio.pause();
-bar.querySelector('button:last-child').onclick = () => {
-  viewer.close();
+bar.querySelector('button:last-child').onclick = async () => {
   audio.pause();
+  bar.inert = true;
+  if (viewer.open) await viewer.minimize();
+  else {
+    const exit = revealPlayer(false);
+    if (exit) {
+      try { await exit.finished; } catch { return; }
+    }
+  }
+  if (!bar.inert) return;
   audio.currentTime = 0;
   bar.hidden = true;
+  bar.inert = false;
   counted = false;
   if (voices) drawScore();
   current.focus({preventScroll:true});

@@ -176,12 +176,37 @@ function createScoreViewer(bar, audio, links, scores) {
     highlight(-1);
   };
 
+  // Keep the previous frame visible while the live canvas keeps playing.
+  let previousFrame;
+  function dissolve(from, to) {
+    if (!dialog.open || reduced.matches || !from.animate || !from.clientWidth) return;
+    previousFrame?.remove();
+    const rect = from.getBoundingClientRect();
+    const bounds = dialog.getBoundingClientRect();
+    const ghost = from.cloneNode(from === strip);
+    ghost.inert = true;
+    ghost.setAttribute('aria-hidden', 'true');
+    Object.assign(ghost.style, {
+      position:'absolute', left:(rect.left-bounds.left)+'px', top:(rect.top-bounds.top)+'px',
+      width:rect.width+'px', height:rect.height+'px', pointerEvents:'none', zIndex:1
+    });
+    if (from === canvas) ghost.getContext('2d').drawImage(canvas,0,0);
+    dialog.append(ghost);
+    ghost.scrollLeft = from.scrollLeft;
+    previousFrame = ghost;
+    const fade = ghost.animate([{opacity:1},{opacity:0}], {duration:230,easing:'ease-in-out',fill:'forwards'});
+    fade.finished.finally(() => ghost.remove());
+    to.animate([{opacity:0},{opacity:1}], {duration:240,easing:'ease-out'});
+  }
+
   function highlight(i) {
+    if (i !== selected && mode !== 3) dissolve(canvas,canvas);
     selected = i;
     [...legend.children].forEach((b,j) => b.setAttribute('aria-pressed',j-1 === i));
     render();
   }
   modes.forEach((b,i) => b.onclick = () => {
+    if (i !== mode) dissolve(mode===3 ? strip : canvas, i===3 ? strip : canvas);
     mode = i;
     const sheet = mode===3;
     canvas.hidden = legend.hidden = sheet;
@@ -209,8 +234,25 @@ function createScoreViewer(bar, audio, links, scores) {
     resize();
     window.umami?.track('obre_visualitzacio', { obra: title.textContent });
   };
-  dialog.querySelector('.collapse').onclick = () => dialog.close();
+  // Both Escape and the two close controls share one exit transition.
+  let closing;
+  dialog.minimize = () => {
+    if (!dialog.open) return;
+    if (closing) return closing;
+    dialog.dataset.closing = '';
+    closing = Promise.allSettled((dialog.getAnimations?.() || []).map(a => a.finished))
+      .then(() => dialog.close());
+    return closing;
+  };
+  dialog.querySelector('.collapse').onclick = dialog.minimize;
+  dialog.addEventListener('cancel', event => {
+    event.preventDefault();
+    dialog.minimize();
+  });
   dialog.addEventListener('close', () => {
+    closing = null;
+    delete dialog.dataset.closing;
+    previousFrame?.remove();
     pendingBar = null;
     setLoop(false);
     cancelAnimationFrame(frame);

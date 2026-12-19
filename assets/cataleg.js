@@ -89,7 +89,18 @@ if (toolbar) {
     more.textContent = 'Filtres i ordre' + (n ? ' (' + n + ')' : '');
   };
   label();
-  more.onclick = () => more.setAttribute('aria-expanded', String(toolbar.classList.toggle('expanded')));
+  let disclosure;
+  more.onclick = () => {
+    const before = toolbar.getBoundingClientRect().height;
+    disclosure?.cancel();
+    more.setAttribute('aria-expanded', String(toolbar.classList.toggle('expanded')));
+    if (!toolbar.animate || matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+    const after = toolbar.getBoundingClientRect().height;
+    disclosure = toolbar.animate([
+      { maxHeight:before+'px', minHeight:before+'px', overflow:'hidden' },
+      { maxHeight:after+'px', minHeight:after+'px', overflow:'hidden' }
+    ], { duration:240, easing:'cubic-bezier(.25,.8,.35,1)' });
+  };
   toolbar.addEventListener('change', label);
   toolbar.querySelector('.catalogue-search').after(more);
   toolbar.hidden = false;
@@ -273,6 +284,11 @@ function exploreMap(image, { values, starts, pages }, dialog) {
   const player = box.querySelector('audio');
   const mark = box.querySelector('button');
   const page = document.createElement('img');
+  page.onload = () => {
+    if (!matchMedia('(prefers-reduced-motion: reduce)').matches) {
+      page.animate?.([{opacity:0},{opacity:1}],220);
+    }
+  };
   if (starts && pages.length) box.append(page);
   const n = values.length;
   range.max = n;

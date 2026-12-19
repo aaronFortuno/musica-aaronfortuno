@@ -520,3 +520,30 @@ html:has(.score-viewer[open]) { overflow:hidden }
 @media (prefers-reduced-motion:reduce) {
   .sheet-row button { transition:none }
 }
+
+@keyframes viewer-in { from { opacity:0; transform:translateY(2rem) } }
+@keyframes viewer-out { to { opacity:0; transform:translateY(1.5rem) } }
+@keyframes content-in { from { opacity:0; transform:translateY(.5rem) } }
+
+@media screen and (prefers-reduced-motion:no-preference) {
+  @view-transition { navigation:auto }
+  .masthead { view-transition-name:site-header }
+  ::view-transition-old(root) { animation:resource-backdrop-exit .2s ease-in-out both }
+  ::view-transition-new(root) { animation:resource-backdrop-enter .24s ease-in-out both }
+  @supports not (view-transition-name:site-header) {
+    .main-content { animation:content-in .24s ease-out }
+  }
+
+  .score-viewer[open] { animation:viewer-in .3s cubic-bezier(.2,.8,.25,1) both }
+  .score-viewer[open]::backdrop { animation:resource-backdrop-enter .28s ease-out both }
+  .score-viewer[data-closing] { animation:viewer-out .19s ease-in both; pointer-events:none }
+  .score-viewer[data-closing]::backdrop { animation:resource-backdrop-exit .19s ease-in both }
+  .stage .parts, .stage .bar-controls { animation:content-in .22s ease-out }
+  .masthead nav a, .stage button, .player button, .listen, .work-entry {
+    transition:background-color .18s, color .18s, border-color .18s;
+  }
+  .works[data-disclosures] .work-detail-reveal {
+    transition:grid-template-rows .3s cubic-bezier(.2,.75,.3,1), opacity .24s, visibility .3s;
+  }
+  .works[data-disclosures] .work-entry:not([data-open]) + .work-details .work-detail-reveal { opacity:0 }
+}
