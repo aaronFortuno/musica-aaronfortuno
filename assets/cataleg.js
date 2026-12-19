@@ -121,7 +121,7 @@ if (workToggles?.length) {
     row.querySelector('.work-title-static').hidden = true;
     button.hidden = false;
     row.addEventListener('click', event => {
-      if (!event.target.closest('a')) openWork(activeWork === row.id ? undefined : row.id);
+      if (!event.target.closest('a,select,option')) openWork(activeWork === row.id ? undefined : row.id);
     });
     disclosures.set(row.id, setOpen);
   }
@@ -329,4 +329,13 @@ function exploreMap(image, { values, starts, pages }, dialog) {
     if (objectURL) URL.revokeObjectURL(objectURL);
   }, {once:true});
   show(1);
+}
+
+for (const select of document.querySelectorAll('.movements select')) {
+  const clips = select.parentElement.querySelectorAll('.resource-entry');
+  select.onchange = () => {
+    const playing = select.parentElement.querySelector('.playing');
+    clips.forEach((clip,i) => { clip.hidden = i !== select.selectedIndex; });
+    if (playing) clips[select.selectedIndex].querySelector('.listen').click();
+  };
 }

@@ -32,7 +32,7 @@ Puja la partitura completa i el fitxer de MuseScore al repositori privat quan l�
 
 Actualitza `versio` a `cataleg.json` amb cada publicació. El peu de les tres seccions en mostra el valor. Per recuperar una versió anterior, reverteix el commit corresponent conservant l’historial.
 
-Cada obra pot tenir un `audio` de mostra i una `miniatura` del primer sistema. Publica només el tall i la imatge que es poden difondre. Indica el tipus d’enregistrament a `maqueta`. El camp `ona` conté els nivells RMS de segments iguals del tall, normalitzats entre 0 i 100. Els fragments actuals duren 42 segons amb una fosa final de 3 segons. La portada representa l’inici d’Atzabeja amb les dades de `notes` de Colorismes, extretes de MusicXML. Cada entrada conté instrument (0–3), inici en segons, durada en segons i altura en semitons des de do0.
+Cada obra pot tenir un `audio` de mostra i una `miniatura` del primer sistema. Publica només el tall i la imatge que es poden difondre. Indica el tipus d’enregistrament a `maqueta`. El camp `ona` conté els nivells RMS de segments iguals del tall, normalitzats entre 0 i 100. Els fragments corals duren 42 segons amb una fosa final de 3 segons. Per a Colorismes, `moviments` conté tres inicis de 20 segons amb una fosa final de 2 segons. La portada representa el moviment seleccionat amb les dades de `notes` extretes de MusicXML. Cada entrada conté instrument (0–3), inici en segons, durada en segons i altura en semitons des de do0.
 
 ## Mapes interactius
 

@@ -105,7 +105,7 @@ function catalogueControls(items, columns, placeholder) {
 
 function catalogue(items, { title, description, placeholder, columns, variant, order, empty }) {
   const interactive = items.length > 1;
-  const hasResources = items.some((item) => item.track || item.profile || item.analysisPdf || item.thumbnail);
+  const hasResources = items.some((item) => item.movements?.length || item.track || item.profile || item.analysisPdf || item.thumbnail);
   const hasThumbnails = items.some((item) => item.thumbnail);
   return '<section id="cataleg" class="collection ' + variant + (hasThumbnails ? ' has-thumbnails' : '') +
     '" aria-labelledby="tit-cataleg"><header class="section-top"><h1 id="tit-cataleg">' + esc(title) + '</h1>' +
@@ -129,6 +129,16 @@ function listen(item, label = 'Escolta') {
   return '<a class="listen" href="' + esc(item.track) + '" data-name="' + esc(item.titol) +
     '" data-wave="' + esc(JSON.stringify(item.ona || [])) + '" data-credit="' + esc(item.maqueta || '') +
     '" aria-label="' + esc(label + ' · ' + item.titol) + '">' + label + '</a>';
+}
+
+function movementsMenu(item) {
+  const menu = '<select aria-label="Moviment de ' + esc(item.titol) + '">' +
+    item.movements.map(m => '<option>' + esc(m.name) + '</option>').join('') + '</select>';
+  return '<div class="movements">' + menu + item.movements.map((m,i) =>
+    '<div class="resource-entry"' + (i ? ' hidden' : '') + '>' + listen(m) +
+    '<a href="' + esc(m.thumbnail) + '" data-preview-title="' + esc(m.titol) + '" data-preview-type="score">' +
+    '<img class="work-thumbnail" loading="lazy" src="' + esc(m.thumbnail) +
+    '" alt="Mostra de ' + esc(m.name) + '"></a></div>').join('') + '</div>';
 }
 
 function catalogueRow(item, columns, hasResources, details) {
@@ -156,7 +166,7 @@ function catalogueRow(item, columns, hasResources, details) {
     ' aria-label="' + esc('Previsualitza l’anàlisi de ' + item.titol) + '">' + thumbnail + '</a>' : thumbnail && details ?
     '<a href="' + esc(item.thumbnail) + '" data-preview-title="' + esc(item.titol) + '" data-preview-type="score">' + thumbnail + '</a>' : thumbnail;
   const resourceLinks = analysis || profile ? '<div class="resource-links">' + analysis + profile + '</div>' : '';
-  const resources = resourceLinks || thumbnailControl || item.track ?
+  const resources = item.movements?.length ? movementsMenu(item) : resourceLinks || thumbnailControl || item.track ?
     '<div class="resource-entry">' + listen(item) + resourceLinks + thumbnailControl + '</div>' : '';
   const status = item.estat ? '<small class="work-status">' + esc(item.estat) + '</small>' : '';
   const cells = columns.map(([key, label]) => {
@@ -290,10 +300,15 @@ async function compositionDetails(work, audio) {
 const compositions = await Promise.all(works.map(async (work) => {
   const id = slug(work.id);
   const track = await publicAsset(id, work.audio, ['.mp3', '.m4a', '.ogg', '.wav', '.opus']);
-  const details = await compositionDetails(work, track);
+  const movements = await Promise.all((work.moviments || []).map(async m => ({
+    ...m, name: m.titol, titol: work.titol + ' · ' + m.titol, maqueta: work.maqueta,
+    track: await publicAsset(id, m.audio, ['.mp3']),
+    thumbnail: await publicAsset(id, m.miniatura, imageTypes)
+  })));
+  const details = await compositionDetails(work, track || movements.length);
   await emit('obra/' + id + '/index.html', legacyWorkPage(work));
   const thumbnail = await publicAsset(id, work.miniatura, imageTypes);
-  return { ...work, numero: catalogueNumber(work.numero), details, thumbnail, track };
+  return { ...work, numero: catalogueNumber(work.numero), details, thumbnail, track, movements };
 }));
 const compositionColumns = [['titol', 'Títol'], ['tipus', 'Tipus'], ['formacio', 'Formació'], ['any', 'Any']];
 if (numbers.length) compositionColumns.unshift(['numero', 'Núm.']);
@@ -326,9 +341,10 @@ const featured = compositions.find(item => item.id === 'colorismes');
 const highlight = featured ? '<aside class="feature" aria-label="Obra destacada"><div>' +
   '<small>OBRA DESTACADA · 002</small><h2><a href="' + esc(href(workLink(featured.id))) +
   '">Colorismes</a></h2><p>Premi de Composició Musical Paquita Madriguera · 2026</p>' +
-  listen(featured, 'Escolta Atzabeja · 0:42') + '</div>' +
-  '<canvas id="voices" data-notes="' + esc(JSON.stringify(featured.notes || [])) +
-  '" aria-label="Atzabeja · Flauta, oboè, fagot i piano"></canvas></aside>' : '';
+  '<div class="incipits" aria-label="Inicis dels moviments">' +
+  featured.movements.map(m => listen(m, esc(m.name))).join('') + '</div></div>' +
+  '<canvas id="voices" data-notes="' + esc(JSON.stringify(featured.movements.map(m => m.notes))) +
+  '" aria-label="Colorismes · Flauta, oboè, fagot i piano"></canvas></aside>' : '';
 const biography = page('Biografia', 'biografia',
   highlight + '<header class="section-top"><h1>Biografia</h1></header><article class="biography">' +
   biographyCa + biographyEn + '</article>');
